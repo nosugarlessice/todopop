@@ -21,6 +21,31 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 }
 
+// ---------- safe graphics ----------
+// The overlay is a transparent window over the whole screen. On some graphics drivers (older Intel chips, some
+// laptops with two GPUs, remote desktops, virtual machines) the GPU can't draw a see-through window and paints it
+// solid black instead, covering everything. Safe graphics draws in software, which keeps the window see-through.
+// It turns on by itself when the graphics process keeps crashing, and from the tray menu if the screen goes black.
+const fs = require('fs');
+const gfxFile = () => path.join(app.getPath('userData'), 'graphics.json');
+let safeGraphics = false;
+try { safeGraphics = !!JSON.parse(fs.readFileSync(gfxFile(), 'utf8')).safe; } catch { /* first run */ }
+if (process.argv.includes('--safe-graphics')) safeGraphics = true;
+if (safeGraphics) app.disableHardwareAcceleration();
+function setSafeGraphics(on) {
+  try { fs.mkdirSync(app.getPath('userData'), { recursive: true }); fs.writeFileSync(gfxFile(), JSON.stringify({ safe: !!on })); } catch {}
+  app.relaunch({ args: process.argv.slice(1).filter(a => a !== '--safe-graphics') });
+  app.exit(0);
+}
+let gpuCrashes = [];
+app.on('child-process-gone', (_e, d) => {
+  if (d.type !== 'GPU' || safeGraphics) return;
+  const now = Date.now(); gpuCrashes = gpuCrashes.filter(t => now - t < 60000); gpuCrashes.push(now);
+  if (win && !win.isDestroyed()) win.hide(); // a dead GPU can leave the overlay black: never leave it covering the screen
+  if (gpuCrashes.length >= 2) setSafeGraphics(true);
+  else setTimeout(() => { if (win && !win.isDestroyed() && !aside) win.showInactive(); }, 1500);
+});
+
 // Windows: stay above the taskbar, so the taskbar, its icons and the tray menu stay reachable.
 // Mac: cover the whole screen, so the focus-mode border always runs along the real edges of the display,
 // whether the Dock is showing (desktop) or swiped away (an app in full screen). This is a floating panel at the
@@ -80,6 +105,14 @@ function createOverlay() {
   // task links open in a new window of your normal browser
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^(https?|mailto|file):/i.test(url)) openInNewWindow(url, screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea); return { action: 'deny' }; });
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
+  // if the page itself crashes, the window could be left blank or black over everything: hide it and start the page again
+  let pageCrashes = 0;
+  win.webContents.on('render-process-gone', () => {
+    if (!win || win.isDestroyed()) return;
+    win.hide(); pageCrashes++;
+    if (pageCrashes <= 2) setTimeout(() => { if (win && !win.isDestroyed()) { win.webContents.reload(); win.webContents.once('did-finish-load', () => { if (!aside) win.showInactive(); }); } }, 1000);
+    else if (!safeGraphics) setSafeGraphics(true);
+  });
   // if the system moves or resizes the window (a new screen, the Dock appearing), tell the page so its panels stay clear
   const sendInsets = () => { if (win && !win.isDestroyed()) win.webContents.send('insets', insets()); };
   win.on('move', sendInsets); win.on('resize', sendInsets); win.webContents.on('did-finish-load', sendInsets);
@@ -116,8 +149,9 @@ ipcMain.on('aside', (_event, on) => {
 });
 function onShortcut() {
   const now = Date.now();
-  if (aside) { lastShortcut = 0; sendAside('off'); return; }
-  if (now - lastShortcut < 450) { lastShortcut = 0; sendAside('on'); return; }
+  if (aside) { lastShortcut = 0; sendAside('off'); if (win) win.showInactive(); return; }
+  // hide right here, not only through the page, so the shortcut still clears the screen if the page is stuck or black
+  if (now - lastShortcut < 450) { lastShortcut = 0; aside = true; if (win) win.hide(); if (tray) buildTrayMenu(); sendAside('on'); return; }
   lastShortcut = now;
   togglePanel();
 }
@@ -175,6 +209,12 @@ function buildTrayMenu() {
         type: 'checkbox',
         checked: app.getLoginItemSettings().openAtLogin,
         click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked }),
+      },
+      {
+        label: tr('Safe graphics (if the screen turns black)', '安全图形模式（如果屏幕变黑）'),
+        type: 'checkbox',
+        checked: safeGraphics,
+        click: (item) => setSafeGraphics(item.checked), // restarts TODOPOP
       },
       { type: 'separator' },
       { label: tr('Quit TODOPOP', '退出 TODOPOP'), role: 'quit' },
