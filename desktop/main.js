@@ -239,6 +239,8 @@ ipcMain.on('paused', (_event, on) => {
 });
 
 ipcMain.handle('app-version', () => app.getVersion());
+ipcMain.handle('gfx-get', () => safeGraphics);
+ipcMain.on('gfx-set', (_event, on) => { if (!!on !== safeGraphics) setSafeGraphics(!!on); });
 ipcMain.handle('insets', () => insets());
 
 // ---------- the window you're on, for Tubby (only while you're in focus mode) ----------

@@ -920,6 +920,7 @@ html.remote .task .name:active{opacity:.6}
   box-shadow:0 18px 50px -22px rgba(16,24,48,.45); animation:pop-in .32s cubic-bezier(.3,1.6,.5,1)}
 .ask span{min-width:0}
 .cal-card b{font-weight:500}
+#gfxcheck{z-index:61} /* above the first-run tour: if the screen is black, this is the way out */
 .cal-card .field-label{margin-right:4px}
 .calx-opt{display:flex; align-items:center; justify-content:space-between; gap:10px}
 .calx .sync-row .btn{flex:none}
@@ -1270,6 +1271,11 @@ html[lang="zh-CN"] .note{line-height:1.65} /* CJK notes: lines were touching */
   <span id="calnudge-t"><span class="field-label" id="calnudge-when"></span> <b id="calnudge-name"></b></span>
   <button type="button" class="btn small" id="calnudge-no">Later</button>
   <button type="button" class="btn small solid" id="calnudge-yes">Get in</button>
+</div>
+<div class="ask cal-card" id="gfxcheck" role="alertdialog" aria-labelledby="gfxcheck-t" hidden>
+  <span id="gfxcheck-t">Can you see your screen behind the bubbles?</span>
+  <button type="button" class="btn small" id="gfxcheck-no">No, it's black</button>
+  <button type="button" class="btn small solid" id="gfxcheck-yes">Yes</button>
 </div>
 <div class="ask cal-card" id="calq" role="status" hidden>
   <span id="calq-t"></span>
@@ -2328,6 +2334,17 @@ function setSpeed(v){ speed = v; store.set('speed', speed);
   br?.addEventListener('pointerup', e => { if(!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return; down = null;
     const t = performance.now(); taps = taps.filter(x => t - x < 1600); taps.push(t);
     if(taps.length >= 5){ taps = []; setSpeed(speed === 'demo' ? 'real' : 'demo'); } }); }
+// Once per install: some graphics chips can't draw a see-through window and paint the whole overlay black.
+// The bubbles and this card still show on top of the black, so the person can switch to safe graphics (TODOPOP restarts).
+if(window.todopop?.getSafeGraphics && !store.get('gfxChecked')) window.todopop.getSafeGraphics().then(safe => {
+  if(safe){ store.set('gfxChecked', true); return; }
+  $('#gfxcheck-t').textContent = L('Can you see your screen behind the bubbles?', '能看到泡泡后面的屏幕吗？');
+  $('#gfxcheck-no').textContent = L("No, it's black", '看不到，是黑的');
+  $('#gfxcheck-yes').textContent = L('Yes', '能看到');
+  $('#gfxcheck-yes').onclick = () => { store.set('gfxChecked', true); $('#gfxcheck').hidden = true; updateInteractive(); };
+  $('#gfxcheck-no').onclick = () => { store.set('gfxChecked', true); $('#gfxcheck-t').textContent = L('Switching to safe graphics. TODOPOP will restart.', '正在切换到安全图形模式，TODOPOP 会重新启动。'); setTimeout(() => window.todopop.setSafeGraphics(true), 900); };
+  setTimeout(() => { $('#gfxcheck').hidden = false; updateInteractive(); }, 1200);
+}).catch(() => {});
 if(speed === 'demo') setTimeout(() => showToast(L('Demo speed is on. Click the TODOPOP letters five times to go back to real time.', '演示速度开着。连点五下 TODOPOP 字母就能回到实时。'), false), 1500);
 
 /* ---------- pause growing (panel + tray menu) and automatic stop when the screen is full ---------- */
@@ -3541,7 +3558,7 @@ function inRect(el, x, y){ if(!el || el.hidden) return false; const r = el.getBo
 function updateInteractive(){
   if(!DESKTOP) return;
   const x = mouse.x, y = mouse.y;
-  const on = !ASIDE && (inRect($('#aside-tab'),x,y) && getComputedStyle($('#aside-tab')).opacity > .5) || !ASIDE && (!$('#coach').hidden || !!drag || !!pdrag || !!barDrag || !ed.hidden || !gnew.hidden || !$('#pair').hidden || !$('#ask').hidden || inRect($('#ask'),x,y) || !tintPop.hidden || !$('#gcolor').hidden || !!hit(x,y) || inRect($('#focus'),x,y) || inRect(panel,x,y) || inRect($('#launcher'),x,y) || (PET?.on && inRect(PET.hit,x,y)) || !!PET?.dragging || inRect($('#calnudge'),x,y) || inRect($('#calq'),x,y) || inRect($('#update-note'),x,y) || ($('#toast').classList.contains('show') && inRect($('#toast'),x,y)));
+  const on = !ASIDE && (inRect($('#aside-tab'),x,y) && getComputedStyle($('#aside-tab')).opacity > .5) || !ASIDE && (!$('#coach').hidden || !!drag || !!pdrag || !!barDrag || !ed.hidden || !gnew.hidden || !$('#pair').hidden || !$('#ask').hidden || inRect($('#ask'),x,y) || !tintPop.hidden || !$('#gcolor').hidden || !!hit(x,y) || inRect($('#focus'),x,y) || inRect(panel,x,y) || inRect($('#launcher'),x,y) || (PET?.on && inRect(PET.hit,x,y)) || !!PET?.dragging || inRect($('#calnudge'),x,y) || inRect($('#gfxcheck'),x,y) || inRect($('#calq'),x,y) || inRect($('#update-note'),x,y) || ($('#toast').classList.contains('show') && inRect($('#toast'),x,y)));
   if(on !== interactive){ interactive = on; window.todopop.setInteractive(on); }
 }
 addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; updateInteractive(); }, {passive:true});

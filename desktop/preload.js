@@ -23,4 +23,6 @@ contextBridge.exposeInMainWorld('todopop', {
   titlesPermission: () => ipcRenderer.invoke('titles-perm'),
   askTitlesPermission: () => ipcRenderer.invoke('titles-ask'), // the user's private calendar link → its events, as .ics text
   setLang: (l) => ipcRenderer.send('lang', l === 'zh' ? 'zh' : 'en'), // so the tray menu speaks the same language
+  getSafeGraphics: () => ipcRenderer.invoke('gfx-get'), // drawing in software, for graphics chips that paint the overlay black
+  setSafeGraphics: (on) => ipcRenderer.send('gfx-set', !!on), // restarts TODOPOP
 });
