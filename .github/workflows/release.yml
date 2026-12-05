@@ -13,7 +13,6 @@
 # latest.yml (with the Windows installer) is what installed Windows copies read to update themselves.
 #
 # Store builds (made alongside, not attached to the GitHub release; download them from the run's Artifacts):
-# - store-android: TODOPOP-android-play.aab, the bundle to upload to Google Play (signed with the same key)
 # - store-windows: TODOPOP-store.appx, the package to upload to the Microsoft Store. Its Store identity
 #   (Partner Center → Product identity) is in desktop/package.json under build.appx. Repo variables
 #   MS_STORE_IDENTITY_NAME, MS_STORE_PUBLISHER and MS_STORE_PUBLISHER_NAME, if set, override it.
@@ -92,11 +91,11 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 22   # Capacitor 8
+          node-version: 20
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 21   # Capacitor 8
+          java-version: 17
       - run: npm install --no-audit --no-fund
       - run: pip install pillow
       - run: python3 prepare.py www
@@ -126,28 +125,6 @@ jobs:
             echo "::warning::No signing key: this test build is debug-signed and can't update a released install."
             cp $OUT/debug/app-debug.apk TODOPOP-android.apk
           fi
-      - name: Google Play bundle (same app, marked as the Play copy so it never asks to download an APK)
-        env:
-          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          python3 prepare.py www play
-          npx cap copy android
-          (cd android && ./gradlew bundleRelease --no-daemon)
-          if [ -n "$KEYSTORE" ]; then
-            echo "$KEYSTORE" | base64 -d > release.p12
-            cp android/app/build/outputs/bundle/release/app-release.aab TODOPOP-android-play.aab
-            jarsigner -keystore release.p12 -storetype PKCS12 -storepass:env KS_PASS -keypass:env KS_PASS -sigalg SHA256withRSA -digestalg SHA-256 TODOPOP-android-play.aab todopop
-            jarsigner -verify TODOPOP-android-play.aab | tail -1
-            rm release.p12
-          else
-            echo "::warning::No signing key: no Play bundle this time."
-          fi
-      - uses: actions/upload-artifact@v6
-        if: hashFiles('phone-android/TODOPOP-android-play.aab') != ''
-        with:
-          name: store-android
-          path: phone-android/TODOPOP-android-play.aab
       - uses: actions/upload-artifact@v6
         with:
           name: installer-android
