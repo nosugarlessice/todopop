@@ -60,9 +60,9 @@
     "appx": {
       "applicationId": "TODOPOP",
       "displayName": "TODOPOP",
-      "identityName": "SET-IN-CI",
-      "publisher": "CN=SET-IN-CI",
-      "publisherDisplayName": "SET-IN-CI",
+      "identityName": "nosugarlessice.TODOPOP",
+      "publisher": "CN=86F59D2A-C6EF-4401-8374-4A00752766F9",
+      "publisherDisplayName": "nosugarlessice",
       "backgroundColor": "#F7F7F5",
       "languages": [
         "en-US",

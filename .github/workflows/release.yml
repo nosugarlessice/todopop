@@ -14,10 +14,9 @@
 #
 # Store builds (made alongside, not attached to the GitHub release; download them from the run's Artifacts):
 # - store-android: TODOPOP-android-play.aab, the bundle to upload to Google Play (signed with the same key)
-# - store-windows: TODOPOP-store.appx, the package to upload to the Microsoft Store. It's uploadable only once
-#   the Store identity is saved as repo variables (until then it's a test build) (Settings → Secrets and variables → Actions → Variables):
-#   MS_STORE_IDENTITY_NAME, MS_STORE_PUBLISHER (starts with CN=), MS_STORE_PUBLISHER_NAME.
-#   Partner Center → your app → Product identity shows all three.
+# - store-windows: TODOPOP-store.appx, the package to upload to the Microsoft Store. Its Store identity
+#   (Partner Center → Product identity) is in desktop/package.json under build.appx. Repo variables
+#   MS_STORE_IDENTITY_NAME, MS_STORE_PUBLISHER and MS_STORE_PUBLISHER_NAME, if set, override it.
 #
 # The Android app is signed with the TODOPOP release key from the repo's secrets
 # (Settings → Secrets and variables → Actions): ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD.
@@ -177,11 +176,12 @@ jobs:
           PUBLISHER: ${{ vars.MS_STORE_PUBLISHER }}
           PUBLISHER_NAME: ${{ vars.MS_STORE_PUBLISHER_NAME }}
         run: |
-          if [ -z "$ID_NAME" ]; then
-            echo "::warning::No Microsoft Store identity saved yet, so this package is a test build with a placeholder identity. It can't be uploaded to the Store."
-            ID_NAME="TODOPOP.TestBuild"; PUBLISHER="CN=00000000-0000-0000-0000-000000000000"; PUBLISHER_NAME="TODOPOP"
+          # the Store identity lives in desktop/package.json (build.appx); repo variables, if set, override it
+          if [ -n "$ID_NAME" ]; then
+            npx electron-builder --win appx --x64 --publish never -c.appx.identityName="$ID_NAME" -c.appx.publisher="$PUBLISHER" -c.appx.publisherDisplayName="$PUBLISHER_NAME"
+          else
+            npx electron-builder --win appx --x64 --publish never
           fi
-          npx electron-builder --win appx --x64 --publish never -c.appx.identityName="$ID_NAME" -c.appx.publisher="$PUBLISHER" -c.appx.publisherDisplayName="$PUBLISHER_NAME"
       - uses: actions/upload-artifact@v6
         with:
           name: store-windows
