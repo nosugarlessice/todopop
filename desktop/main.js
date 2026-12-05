@@ -204,12 +204,13 @@ function buildTrayMenu() {
             ],
           },
       { type: 'separator' },
-      {
+      // the Microsoft Store version starts at login through its package (Windows Settings > Apps > Startup turns it off)
+      ...(process.windowsStore ? [] : [{
         label: tr('Start at login', '开机时启动'),
         type: 'checkbox',
         checked: app.getLoginItemSettings().openAtLogin,
         click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked }),
-      },
+      }]),
       {
         label: tr('Safe graphics (if the screen turns black)', '安全图形模式（如果屏幕变黑）'),
         type: 'checkbox',
@@ -328,7 +329,7 @@ ipcMain.handle('cal-fetch', async (_event, link) => {
 });
 ipcMain.on('install-update', () => { if (autoUpdater) setImmediate(() => autoUpdater.quitAndInstall(true, true)); });
 function setupUpdates() {
-  if (isMac || !autoUpdater || !app.isPackaged) return;
+  if (isMac || !autoUpdater || !app.isPackaged || process.windowsStore) return; // the Store updates its own copy
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true; // even if you never click Restart, the next start is the new version
   autoUpdater.on('update-downloaded', (info) => { if (win) win.webContents.send('update', { version: info.version, ready: true }); });

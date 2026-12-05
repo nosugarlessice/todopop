@@ -4605,7 +4605,8 @@ if(DESKTOP && window.todopop.getVersion){
 }
 if(NATIVE){
   const App = window.Capacitor.Plugins?.App;
-  App?.getInfo?.().then(info => { const c = () => checkRelease(info.version, 'TODOPOP-android.apk'); c(); App.addListener?.('resume', c); }).catch(() => {});
+  // the Google Play copy is updated by Play; only the copy downloaded from the website checks for a newer APK
+  if(window.TODOPOP_STORE !== 'play') App?.getInfo?.().then(info => { const c = () => checkRelease(info.version, 'TODOPOP-android.apk'); c(); App.addListener?.('resume', c); }).catch(() => {});
 }
 // the phone web app on an Android phone: point to the real app
 if(REMOTE && !NATIVE && /Android/i.test(navigator.userAgent) && !DESKTOP){

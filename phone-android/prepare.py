@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Turns the phone web app into the Android app. Run from this folder.
 
-  python3 prepare.py www               copy ../docs/app into www/ (what the app shows)
+  python3 prepare.py www [play]        copy ../docs/app into www/ (what the app shows);
+                                       'play' marks the Google Play build (Play updates it, so no update prompt)
   python3 prepare.py native 0.1.1 7    after `npx cap add android`: icons, launch screen,
                                        camera permission, todopop.app links, version
 """
 import os, re, sys, shutil, glob
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-def www():
+def www(store=''):
     out = os.path.join(HERE, 'www'); shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(os.path.join(HERE, '..', 'docs', 'app'), out)
     p = os.path.join(out, 'index.html'); s = open(p, encoding='utf-8').read()
@@ -16,6 +17,7 @@ def www():
     s = re.sub(r"<script>if\('serviceWorker' in navigator\)[^<]*</script>\n?", '', s)
     s = re.sub(r'<link rel="manifest"[^>]*>\n?', '', s)
     assert 'serviceWorker' not in s
+    if store: s = s.replace('<head>', f"<head><script>window.TODOPOP_STORE='{store}'</script>", 1); assert 'TODOPOP_STORE' in s
     open(p, 'w', encoding='utf-8').write(s)
     for f in ['sw.js', 'manifest.webmanifest']:
         try: os.remove(os.path.join(out, f))
@@ -63,7 +65,7 @@ def native(version, code):
     print('android project ready', version, code)
 
 if __name__ == '__main__':
-    if sys.argv[1] == 'www': www()
+    if sys.argv[1] == 'www': www(sys.argv[2] if len(sys.argv) > 2 else '')
     elif sys.argv[1] == 'native':
         import json
         v = sys.argv[2].lstrip('v')

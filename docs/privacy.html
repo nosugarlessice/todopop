@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy · TODOPOP</title>
+<meta name="description" content="What TODOPOP keeps on your devices, what it sends, and how to delete it.">
+<meta name="theme-color" content="#1A419E">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="canonical" href="https://todopop.app/privacy.html">
+<link rel="stylesheet" href="app/fonts.css">
+<style>
+@font-face{font-family:'Unbounded';font-weight:300;font-display:swap;src:url(fonts/unbounded-latin-300-normal.woff2) format('woff2')}
+@font-face{font-family:'Unbounded';font-weight:400;font-display:swap;src:url(fonts/unbounded-latin-400-normal.woff2) format('woff2')}
+:root{--ink:#1A419E; --soft:#728AC1; --paper:#F7F7F5}
+*{box-sizing:border-box}
+body{margin:0; background:var(--paper) radial-gradient(circle, #D6D6D0 1.2px, transparent 1.5px) 0 0/22px 22px; color:var(--ink);
+  font-family:'Unbounded', 'WDXL Lubrifont SC', system-ui, sans-serif; font-weight:300; line-height:1.65}
+main{max-width:760px; margin:0 auto; padding:56px max(20px, env(safe-area-inset-left)) 80px}
+a{color:var(--ink)}
+.logo{display:inline-block; font-weight:400; font-size:22px; letter-spacing:.02em; text-decoration:none; border:2.5px solid var(--ink); border-radius:999px; padding:6px 18px; background:#fff}
+h1{font-weight:400; font-size:clamp(28px, 5vw, 40px); margin:36px 0 6px}
+.date{color:var(--soft); font-size:13px; letter-spacing:.1em; text-transform:uppercase; margin:0 0 32px}
+h2{font-weight:400; font-size:19px; margin:36px 0 8px}
+p, li{font-size:15px}
+ul{padding-left:20px}
+.lead{background:#E6EAF4; border:2px solid var(--ink); border-radius:16px; padding:18px 22px; font-size:16px}
+.lead b{font-weight:400}
+.zh{margin-top:56px; padding-top:28px; border-top:2px dotted var(--soft)}
+</style>
+</head>
+<body>
+<main>
+<a class="logo" href="./">TODOPOP</a>
+<h1>Privacy</h1>
+<p class="date">Last updated December 5, 2026</p>
+
+<p class="lead"><b>TODOPOP keeps your tasks on your own devices.</b> There's no account to make, no ads and no analytics. The only time your tasks leave a device is when you pair a phone, so the phone and computer can stay in sync.</p>
+
+<h2>What stays on your device</h2>
+<ul>
+  <li>Your tasks, steps, groups, popped history, colors and settings are saved on the device you use TODOPOP on.</li>
+  <li><b>Off-task check (computer):</b> during focus mode, TODOPOP looks at the name and title of the window in front, so it can notice when you drift to something unrelated. This happens only on your computer. Window names and titles are never saved or sent anywhere.</li>
+  <li><b>Calendar:</b> if you paste a calendar link, TODOPOP downloads that calendar straight from your calendar provider, read-only, and keeps it on your computer. It never writes to your calendar.</li>
+</ul>
+
+<h2>What is sent, and why</h2>
+<ul>
+  <li><b>Phone sync (only if you pair a phone):</b> your tasks, steps, groups, popped history and a few settings are stored with our sync provider, <a href="https://supabase.com">Supabase</a>, so your phone and computer show the same list. Pairing makes a random sync account with no name or email of yours in it, and only devices you paired can read it.</li>
+  <li><b>Update checks:</b> the apps ask GitHub, where TODOPOP is published, whether there's a newer version. GitHub sees an ordinary request from your device's internet address.</li>
+</ul>
+
+<h2>Permissions</h2>
+<ul>
+  <li><b>Camera (phone app):</b> used only to scan the pairing code shown on your computer. No photos are taken or kept.</li>
+  <li><b>Start at login (computer):</b> so your bubbles are there when you turn your computer on. You can turn it off in the app or in your system settings.</li>
+</ul>
+
+<h2>Deleting your data</h2>
+<ul>
+  <li>Uninstalling TODOPOP removes everything it kept on that device.</li>
+  <li>To delete the copy kept for phone sync, unpair your devices and <a href="https://github.com/nosugarlessice/todopop/issues">ask us here</a>; we'll delete it.</li>
+</ul>
+
+<h2>Children</h2>
+<p>TODOPOP isn't directed at children under 13 and doesn't knowingly collect information from them.</p>
+
+<h2>Changes and contact</h2>
+<p>If this policy changes, the new version will be posted on this page with a new date. Questions: <a href="https://github.com/nosugarlessice/todopop/issues">github.com/nosugarlessice/todopop/issues</a>.</p>
+
+<section class="zh" lang="zh-CN">
+<h2>隐私说明（中文摘要）</h2>
+<p>TODOPOP 把你的任务保存在你自己的设备上：不用注册账号，没有广告，也没有数据统计。</p>
+<ul>
+  <li>专注模式下，电脑端会查看最前面窗口的名称和标题，用来发现你是否走神。这些信息只在你的电脑上使用，不保存，也不发送。</li>
+  <li>日历链接只读取、不写入，日历内容保存在你的电脑上。</li>
+  <li>只有在你配对手机时，任务、步骤、分组、已完成记录和少量设置才会存到同步服务（Supabase），供你的手机和电脑同步。配对使用随机生成的账号，不包含你的姓名或邮箱。</li>
+  <li>App 会向 GitHub 检查是否有新版本。手机 App 只在扫描配对二维码时使用相机。</li>
+  <li>卸载即删除该设备上的全部数据。如需删除同步副本，请在 <a href="https://github.com/nosugarlessice/todopop/issues">这里</a> 联系我们。</li>
+</ul>
+</section>
+</main>
+</body>
+</html>
