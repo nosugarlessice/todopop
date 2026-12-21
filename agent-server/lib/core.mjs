@@ -196,8 +196,8 @@ export async function handle(req, rpc = supabaseRpc){
     if(p.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(p.code_challenge || '')) return back({ error: 'invalid_request', error_description: 'PKCE with S256 is required', state: p.state, iss: BASE });
     const scopes = String(p.scope || '').split(/\s+/).filter(Boolean).map(s => s.replace(/^bubbles:/, ''));
     const keep = { client_id: p.client_id, redirect_uri: p.redirect_uri, state: p.state || '', code_challenge: p.code_challenge, code_challenge_method: 'S256', response_type: 'code', scope: p.scope || '', resource: p.resource || '' };
-    const page = (status, extra) => ({ status, headers: { 'Content-Type': 'text/html; charset=utf-8', ...NOSTORE, 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'" },
-      body: authorizePage({ client, keep, redirectHost: (() => { try{ const r = new URL(p.redirect_uri); return r.host || r.protocol; }catch(e){ return ''; } })(), ...extra }) });
+    const page = (status, extra) => ({ status, headers: { 'Content-Type': 'text/html; charset=utf-8', ...NOSTORE, 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; font-src https://todopop.app; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'" },
+      body: authorizePage({ client, keep, redirectHost: (() => { try{ const r = new URL(p.redirect_uri); return /^https?:$/.test(r.protocol) ? r.host : ''; }catch(e){ return ''; } })(), ...extra }) });
     if(M === 'GET') return page(200, {});
     if(p.deny) return back({ error: 'access_denied', state: p.state, iss: BASE });
     const digits = String(p.pair_code || '').replace(/\D/g, '');
