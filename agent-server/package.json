@@ -1,0 +1,7 @@
+{
+  "name": "todopop-agents",
+  "private": true,
+  "type": "module",
+  "description": "TODOPOP: remote MCP server, OAuth and REST API for connecting agents",
+  "engines": { "node": ">=20" }
+}
