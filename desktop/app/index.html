@@ -920,6 +920,7 @@ html.remote .task .name:active{opacity:.6}
   box-shadow:0 18px 50px -22px rgba(16,24,48,.45); animation:pop-in .32s cubic-bezier(.3,1.6,.5,1)}
 .ask span{min-width:0}
 .cal-card b{font-weight:500}
+#linkask{z-index:61} #linkask span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:52ch} #linkask .btn{flex:none; white-space:nowrap}
 #gfxcheck{z-index:61} /* above the first-run tour: if the screen is black, this is the way out */
 .cal-card .field-label{margin-right:4px}
 .calx-opt{display:flex; align-items:center; justify-content:space-between; gap:10px}
@@ -1276,6 +1277,11 @@ html[lang="zh-CN"] .note{line-height:1.65} /* CJK notes: lines were touching */
   <span id="gfxcheck-t">Can you see your screen behind the bubbles?</span>
   <button type="button" class="btn small" id="gfxcheck-no">No, it's black</button>
   <button type="button" class="btn small solid" id="gfxcheck-yes">Yes</button>
+</div>
+<div class="ask cal-card" id="linkask" role="alertdialog" aria-labelledby="linkask-t" hidden>
+  <span id="linkask-t"></span>
+  <button type="button" class="btn small" id="linkask-no">Not now</button>
+  <button type="button" class="btn small solid" id="linkask-yes">Add</button>
 </div>
 <div class="ask cal-card" id="calq" role="status" hidden>
   <span id="calq-t"></span>
@@ -2345,6 +2351,64 @@ if(window.todopop?.getSafeGraphics && !store.get('gfxChecked')) window.todopop.g
   $('#gfxcheck-no').onclick = () => { store.set('gfxChecked', true); $('#gfxcheck-t').textContent = L('Switching to safe graphics. TODOPOP will restart.', '正在切换到安全图形模式，TODOPOP 会重新启动。'); setTimeout(() => window.todopop.setSafeGraphics(true), 900); };
   setTimeout(() => { $('#gfxcheck').hidden = false; updateInteractive(); }, 1200);
 }).catch(() => {});
+// ---------- todopop:// links: an agent or a page proposes bubbles, you say yes ----------
+// todopop://add?title=…&note=…&due=…&urgency=…  ·  todopop://add-batch?items=[{title, note?, due?, urgency?}]
+// A link can only add bubbles, and only after you click Add. Notes that are links become the task's link; other
+// notes become its first step. A date without a time means the end of that day.
+const LINK_LEVEL = {remind:1, soon:2, today:3, now:4, 'now!':4, '1':1, '2':2, '3':3, '4':4};
+function linkDue(v){
+  if(!v) return null; v = String(v).trim();
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  const t = d ? new Date(+d[1], +d[2] - 1, +d[3], 23, 59).getTime() : Date.parse(v);
+  return Number.isFinite(t) ? t : null;
+}
+function cleanLinkItems(link){
+  const raw = Array.isArray(link?.items) ? link.items.slice(0, 20) : [];
+  return raw.map(o => {
+    const title = String(o?.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 48); if(!title) return null;
+    const note = String(o?.note ?? '').trim().slice(0, 300);
+    const isLink = /^https?:\/\/\S+$/i.test(note);
+    return {title, level:LINK_LEVEL[String(o?.urgency ?? '').toLowerCase()] || 2, due:linkDue(o?.due), url:isLink ? normUrl(note) : null, step:!isLink && note ? note.slice(0, 60) : ''};
+  }).filter(Boolean);
+}
+let linkQueue = [];
+function showLinkAsk(){
+  const box = $('#linkask'), items = linkQueue[0];
+  if(!items){ box.hidden = true; updateInteractive(); return; }
+  const names = items.slice(0, 2).map(i => `“${i.title}”`).join(L(', ', '、')) + (items.length > 2 ? L(` and ${items.length - 2} more`, ` 等 ${items.length} 个`) : '');
+  $('#linkask-t').textContent = items.length === 1 ? L(`Add ${names} from a link?`, `添加链接里的 ${names}？`) : L(`Add ${items.length} bubbles from a link? ${names}`, `添加链接里的 ${items.length} 个泡泡？${names}`);
+  $('#linkask-no').textContent = L('Not now', '先不要'); $('#linkask-yes').textContent = items.length === 1 ? L('Add', '添加') : L(`Add ${items.length}`, `添加 ${items.length} 个`);
+  box.hidden = false; updateInteractive();
+}
+function addLinkItems(items){
+  for(const it of items){
+    const R = it.level === 1 ? 34 : 42, p = freeSpot(R);
+    const b = makeBubble({name:it.title, level:it.level, R, hx:p.x, hy:p.y, order:topOrder(), group:null, url:it.url, due:it.due});
+    if(it.step) b.steps.push({id:'s' + Date.now().toString(36) + Math.random().toString(36).slice(2,6), name:it.step, done:false});
+    bubbles.push(b);
+  }
+  if(items.some(i => i.due)) dueTick();
+  blowSound(); renderTasks(); save();
+  showToast(items.length === 1 ? L(`Added “${items[0].title}”`, `已添加“${items[0].title}”`) : L(`Added ${items.length} bubbles`, `已添加 ${items.length} 个泡泡`), false);
+}
+function takeLink(link){ const items = cleanLinkItems(link); if(!items.length) return; linkQueue.push(items); if(linkQueue.length === 1) showLinkAsk(); }
+$('#linkask-yes').onclick = () => { const items = linkQueue.shift(); if(items) addLinkItems(items); showLinkAsk(); };
+$('#linkask-no').onclick = () => { linkQueue.shift(); showLinkAsk(); };
+window.todopop?.onLink?.(takeLink);
+const fromUrl = raw => { // the phone app gets the raw link: read it the same way the desktop does
+  try {
+    const u = new URL(raw); if(!/^todopop:$/i.test(u.protocol)) return null;
+    const act = (u.hostname || u.pathname.replace(/^\/+/, '').split('/')[0]).toLowerCase();
+    if(act === 'add') return {items:[{title:u.searchParams.get('title'), note:u.searchParams.get('note'), due:u.searchParams.get('due'), urgency:u.searchParams.get('urgency')}]};
+    if(act === 'add-batch'){ const a = JSON.parse(u.searchParams.get('items') || '[]'); return Array.isArray(a) ? {items:a} : null; }
+  } catch(e){}
+  return null;
+};
+if(window.Capacitor?.isNativePlatform?.()){
+  const A = window.Capacitor.Plugins?.App;
+  A?.addListener?.('appUrlOpen', e => { const l = fromUrl(e?.url); if(l) takeLink(l); });
+  A?.getLaunchUrl?.().then(r => { const l = fromUrl(r?.url); if(l) takeLink(l); }).catch(() => {});
+}
 if(speed === 'demo') setTimeout(() => showToast(L('Demo speed is on. Click the TODOPOP letters five times to go back to real time.', '演示速度开着。连点五下 TODOPOP 字母就能回到实时。'), false), 1500);
 
 /* ---------- pause growing (panel + tray menu) and automatic stop when the screen is full ---------- */
@@ -3558,7 +3622,7 @@ function inRect(el, x, y){ if(!el || el.hidden) return false; const r = el.getBo
 function updateInteractive(){
   if(!DESKTOP) return;
   const x = mouse.x, y = mouse.y;
-  const on = !ASIDE && (inRect($('#aside-tab'),x,y) && getComputedStyle($('#aside-tab')).opacity > .5) || !ASIDE && (!$('#coach').hidden || !!drag || !!pdrag || !!barDrag || !ed.hidden || !gnew.hidden || !$('#pair').hidden || !$('#ask').hidden || inRect($('#ask'),x,y) || !tintPop.hidden || !$('#gcolor').hidden || !!hit(x,y) || inRect($('#focus'),x,y) || inRect(panel,x,y) || inRect($('#launcher'),x,y) || (PET?.on && inRect(PET.hit,x,y)) || !!PET?.dragging || inRect($('#calnudge'),x,y) || inRect($('#gfxcheck'),x,y) || inRect($('#calq'),x,y) || inRect($('#update-note'),x,y) || ($('#toast').classList.contains('show') && inRect($('#toast'),x,y)));
+  const on = !ASIDE && (inRect($('#aside-tab'),x,y) && getComputedStyle($('#aside-tab')).opacity > .5) || !ASIDE && (!$('#coach').hidden || !!drag || !!pdrag || !!barDrag || !ed.hidden || !gnew.hidden || !$('#pair').hidden || !$('#ask').hidden || inRect($('#ask'),x,y) || !tintPop.hidden || !$('#gcolor').hidden || !!hit(x,y) || inRect($('#focus'),x,y) || inRect(panel,x,y) || inRect($('#launcher'),x,y) || (PET?.on && inRect(PET.hit,x,y)) || !!PET?.dragging || inRect($('#calnudge'),x,y) || inRect($('#gfxcheck'),x,y) || inRect($('#calq'),x,y) || inRect($('#linkask'),x,y) || inRect($('#update-note'),x,y) || ($('#toast').classList.contains('show') && inRect($('#toast'),x,y)));
   if(on !== interactive){ interactive = on; window.todopop.setInteractive(on); }
 }
 addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; updateInteractive(); }, {passive:true});

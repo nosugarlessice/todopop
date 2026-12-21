@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TODOPOP links</title>
+<meta name="description" content="Add bubbles to TODOPOP from any agent, page or script with a link. Sample links to test, a link builder and the format.">
+<meta name="theme-color" content="#1A419E">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="canonical" href="https://todopop.app/links.html">
+<style>
+@font-face{font-family:'Unbounded';font-weight:300;font-display:swap;src:url(fonts/unbounded-latin-300-normal.woff2) format('woff2')}
+@font-face{font-family:'Unbounded';font-weight:400;font-display:swap;src:url(fonts/unbounded-latin-400-normal.woff2) format('woff2')}
+:root{--ink:#1A419E; --soft:#728AC1; --paper:#F7F7F5; --tint:#E6EAF4}
+*{box-sizing:border-box}
+body{margin:0; background:var(--paper) radial-gradient(circle,#D6D6D0 1.2px,transparent 1.5px) 0 0/22px 22px; color:var(--ink);
+  font-family:'Unbounded',system-ui,sans-serif; font-weight:300; line-height:1.6}
+main{max-width:860px; margin:0 auto; padding:48px 16px 80px}
+a{color:var(--ink)}
+.logo{display:inline-block; font-weight:400; font-size:18px; letter-spacing:.03em; border:2.5px solid var(--ink); border-radius:999px; padding:5px 16px; background:#fff; text-decoration:none}
+h1{font-weight:400; font-size:clamp(28px,5vw,40px); line-height:1.15; margin:32px 0 10px}
+h2{font-weight:400; font-size:20px; margin:44px 0 6px}
+.lead{font-size:16px; max-width:62ch; margin:0}
+.label{font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--soft); margin:0 0 6px}
+.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; margin-top:16px}
+.ex{background:#fff; border:1.5px solid var(--ink); border-radius:22px; padding:18px; display:flex; flex-direction:column; gap:10px}
+.ex h3{margin:0; font-weight:400; font-size:15px}
+.ex p{margin:0; font-size:12.5px; color:var(--soft)}
+.ex .row{display:flex; gap:8px; flex-wrap:wrap; margin-top:auto}
+.btn{display:inline-block; text-decoration:none; font-weight:400; font-size:12.5px; border-radius:999px; padding:9px 14px; border:1.5px solid var(--ink); background:#fff; color:var(--ink); cursor:pointer; font-family:inherit}
+.btn.solid{background:var(--ink); color:#fff}
+.btn:focus-visible, input:focus-visible, select:focus-visible{outline:3px solid var(--soft); outline-offset:2px}
+code, pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px}
+pre{background:#fff; border:1.5px solid var(--tint); border-radius:16px; padding:14px 16px; overflow-x:auto; white-space:pre-wrap; word-break:break-all; margin:8px 0 0}
+.builder{background:#fff; border:1.5px solid var(--ink); border-radius:22px; padding:20px; display:grid; gap:12px; margin-top:16px}
+.builder label{display:grid; gap:4px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--soft)}
+.builder input, .builder select{font:inherit; font-size:14px; color:var(--ink); border:1.5px solid var(--tint); border-radius:12px; padding:10px 12px; background:var(--paper); text-transform:none; letter-spacing:0}
+.two{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+@media (max-width:560px){ .two{grid-template-columns:1fr} }
+table{border-collapse:collapse; width:100%; font-size:13px; margin-top:10px; background:#fff; border-radius:16px; overflow:hidden}
+th, td{text-align:left; padding:10px 12px; border-bottom:1px solid var(--tint); vertical-align:top}
+th{font-weight:400; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--soft)}
+.note{background:var(--tint); border:2px solid var(--ink); border-radius:16px; padding:14px 18px; font-size:14px; margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+<a class="logo" href="./">TODOPOP</a>
+<h1>Add bubbles with a link</h1>
+<p class="lead">Any agent, page or script can hand you tasks as a link. Click it and TODOPOP shows what it would add; nothing is added until you click <b>Add</b>. Links can only add bubbles, nothing else. No account needed.</p>
+
+<div class="note">Needs TODOPOP 0.1.10 or later on Windows, Mac or Android. Use the <b>todopop.app/add</b> version in chats and emails: it opens as a normal web page first, so it works even where app links aren't clickable.</div>
+
+<h2>Try it</h2>
+<div class="grid" id="samples"></div>
+
+<h2>Make a link</h2>
+<form class="builder" id="builder" onsubmit="return false">
+  <label>Task<input id="b-title" maxlength="48" value="Read chapter 7" required></label>
+  <label>Note (a link or a first step)<input id="b-note" maxlength="300" placeholder="https://… or a short first step"></label>
+  <div class="two">
+    <label>Due (optional)<input id="b-due" type="datetime-local"></label>
+    <label>Urgency<select id="b-urg"><option value="">Soon (default)</option><option value="remind">Remind</option><option value="soon">Soon</option><option value="today">Today</option><option value="now">Now!</option></select></label>
+  </div>
+  <div><p class="label">Web link (works anywhere)</p><pre id="b-web"></pre></div>
+  <div><p class="label">App link</p><pre id="b-app"></pre></div>
+  <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn solid" id="b-open" href="#">Open in TODOPOP</a><button class="btn" type="button" id="b-copy">Copy web link</button></div>
+</form>
+
+<h2>The format</h2>
+<p class="label">One bubble</p>
+<pre>todopop://add?title=Problem%20set%206&amp;due=2026-12-23&amp;urgency=today&amp;note=https%3A%2F%2Fcanvas.example.edu%2Fps6
+https://todopop.app/add?title=Problem%20set%206&amp;due=2026-12-23&amp;urgency=today</pre>
+<p class="label" style="margin-top:16px">Several bubbles (up to 20)</p>
+<pre>todopop://add-batch?items=&lt;URL-encoded JSON array&gt;
+https://todopop.app/add?items=&lt;URL-encoded JSON array&gt;
+
+[{"title":"Outline essay","due":"2026-12-22"},{"title":"Email TA","note":"Ask about office hours"}]</pre>
+<table>
+<tr><th>Field</th><th>Required</th><th>What it does</th></tr>
+<tr><td><code>title</code></td><td>Yes</td><td>The task, up to 48 characters.</td></tr>
+<tr><td><code>note</code></td><td>No</td><td>A web address becomes the task's link. Anything else becomes its first step (up to 60 characters shown).</td></tr>
+<tr><td><code>due</code></td><td>No</td><td>ISO 8601, like <code>2026-12-23T17:00</code> or <code>2026-12-23T17:00-05:00</code>. A date alone means the end of that day.</td></tr>
+<tr><td><code>urgency</code></td><td>No</td><td><code>remind</code>, <code>soon</code> (default), <code>today</code> or <code>now</code>. Sets how fast the bubble grows.</td></tr>
+</table>
+<p style="font-size:13px;color:var(--soft);margin-top:14px">For agents: write the web link as a normal Markdown link, one per message, and tell the person TODOPOP will ask before adding. Coming next: connect an agent directly, with an MCP server and a REST API.</p>
+</main>
+<script>
+const enc = o => new URLSearchParams(Object.entries(o).filter(([,v]) => v)).toString();
+const app1 = o => 'todopop://add?' + enc(o), web1 = o => 'https://todopop.app/add?' + enc(o);
+const appN = a => 'todopop://add-batch?items=' + encodeURIComponent(JSON.stringify(a)), webN = a => 'https://todopop.app/add?items=' + encodeURIComponent(JSON.stringify(a));
+const day = n => { const d = new Date(Date.now() + n*864e5); return d.toISOString().slice(0,10); };
+const S = [
+  {h:'One task', p:'Just a title.', o:{title:'Water the plants'}},
+  {h:'With a deadline', p:'Due tomorrow evening, urgency Today, with its assignment link.', o:{title:'Problem set 6', due:day(1)+'T18:00', urgency:'today', note:'https://example.edu/ps6'}},
+  {h:'With a first step', p:'A note that isn’t a link becomes the first step.', o:{title:'Email the TA', note:'Ask about office hours'}},
+  {h:'A study plan', p:'Four bubbles at once, as an agent would send after planning your week.', a:[
+    {title:'Outline essay', due:day(1), urgency:'today'}, {title:'Read chapter 7', due:day(2)}, {title:'Draft intro', due:day(3)}, {title:'Book library room', urgency:'remind'}]},
+];
+const box = document.getElementById('samples');
+for(const s of S){
+  const web = s.a ? webN(s.a) : web1(s.o), app = s.a ? appN(s.a) : app1(s.o);
+  const el = document.createElement('div'); el.className = 'ex';
+  el.innerHTML = '<h3></h3><p></p><div class="row"><a class="btn solid">Open in app</a><a class="btn">Web link</a></div>';
+  el.querySelector('h3').textContent = s.h; el.querySelector('p').textContent = s.p;
+  const [a1, a2] = el.querySelectorAll('a'); a1.href = app; a2.href = web; a2.target = '_blank'; a2.rel = 'noopener';
+  box.append(el);
+}
+const $ = id => document.getElementById(id);
+function build(){
+  const due = $('b-due').value;
+  const o = {title:$('b-title').value.trim(), note:$('b-note').value.trim(), due, urgency:$('b-urg').value};
+  $('b-web').textContent = o.title ? web1(o) : '(add a task)'; $('b-app').textContent = o.title ? app1(o) : '(add a task)';
+  $('b-open').href = o.title ? app1(o) : '#';
+}
+['b-title','b-note','b-due','b-urg'].forEach(id => $(id).addEventListener('input', build)); build();
+$('b-copy').onclick = async () => { try { await navigator.clipboard.writeText($('b-web').textContent); $('b-copy').textContent = 'Copied'; setTimeout(() => $('b-copy').textContent = 'Copy web link', 1500); } catch(e){} };
+</script>
+</body>
+</html>

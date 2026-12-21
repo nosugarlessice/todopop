@@ -54,7 +54,17 @@ def native(version, code):
             </intent-filter>
 '''
         m = re.sub(r'(<activity[^>]*MainActivity[^>]*>)', lambda x: x.group(1) + link, m, count=1)
-    assert 'android.permission.CAMERA' in m and 'todopop.app' in m, 'manifest not patched'
+    if 'android:scheme="todopop"' not in m: # todopop:// links: an agent or a page proposes bubbles, the app asks before adding
+        scheme = '''
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="todopop" />
+            </intent-filter>
+'''
+        m = re.sub(r'(<activity[^>]*MainActivity[^>]*>)', lambda x: x.group(1) + scheme, m, count=1)
+    assert 'android.permission.CAMERA' in m and 'todopop.app' in m and 'android:scheme="todopop"' in m, 'manifest not patched'
     m = m.replace('android:screenOrientation="portrait" ', '')
     m = re.sub(r'(<activity)', r'\1 android:screenOrientation="portrait"', m, count=1)
     open(mp, 'w').write(m)

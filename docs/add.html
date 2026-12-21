@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Add to TODOPOP</title>
+<meta name="description" content="Open these tasks in TODOPOP. The app asks before adding anything.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1A419E">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<style>
+@font-face{font-family:'Unbounded';font-weight:300;font-display:swap;src:url(fonts/unbounded-latin-300-normal.woff2) format('woff2')}
+@font-face{font-family:'Unbounded';font-weight:400;font-display:swap;src:url(fonts/unbounded-latin-400-normal.woff2) format('woff2')}
+:root{--ink:#1A419E; --soft:#728AC1; --paper:#F7F7F5; --tint:#E6EAF4}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh; background:var(--paper) radial-gradient(circle,#D6D6D0 1.2px,transparent 1.5px) 0 0/22px 22px; color:var(--ink);
+  font-family:'Unbounded',system-ui,sans-serif; font-weight:300; display:grid; place-items:center; padding:32px 16px}
+.card{width:min(520px,100%); background:#fff; border:2px solid var(--ink); border-radius:28px; padding:28px; box-shadow:0 24px 60px -30px rgba(26,65,158,.45)}
+.logo{display:inline-block; font-weight:400; font-size:15px; letter-spacing:.04em; border:2px solid var(--ink); border-radius:999px; padding:4px 12px; text-decoration:none; color:var(--ink)}
+h1{font-weight:400; font-size:24px; margin:22px 0 4px}
+.sub{margin:0 0 18px; color:var(--soft); font-size:13px; line-height:1.6}
+ul{list-style:none; margin:0 0 22px; padding:0; display:grid; gap:10px}
+li{display:flex; gap:12px; align-items:flex-start; background:var(--tint); border-radius:18px; padding:12px 14px}
+li i{flex:none; width:18px; height:18px; border:1.5px solid var(--ink); border-radius:50%; margin-top:1px; background:#fff}
+li b{display:block; font-weight:400; font-size:15px; overflow-wrap:anywhere}
+li small{display:block; margin-top:3px; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--soft); overflow-wrap:anywhere}
+.open{display:block; text-align:center; background:var(--ink); color:#fff; text-decoration:none; font-weight:400; font-size:15px; border-radius:999px; padding:14px 18px}
+.open:focus-visible, .logo:focus-visible, .get:focus-visible{outline:3px solid var(--soft); outline-offset:3px}
+.foot{margin:16px 0 0; font-size:12px; line-height:1.6; color:var(--soft); text-align:center}
+.foot a{color:var(--ink)}
+.bad h1{font-size:20px}
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <a class="logo" href="./">TODOPOP</a>
+  <h1 id="h">Add to TODOPOP</h1>
+  <p class="sub" id="sub">TODOPOP will show you these and ask before adding anything.</p>
+  <ul id="list"></ul>
+  <a class="open" id="open" href="#">Open in TODOPOP</a>
+  <p class="foot">Don't have it yet? <a class="get" href="./">Get TODOPOP, free</a> for Windows, Mac or Android.</p>
+</main>
+<script>
+// todopop.app/add?title=…&note=…&due=…&urgency=…  or  todopop.app/add?items=[{title, note?, due?, urgency?}, …]
+// This page only shows what a link would add and hands it to the app; the app itself asks before adding.
+(function(){
+  const q = new URLSearchParams(location.search), MAX = 20;
+  const clean = o => {
+    if(!o || typeof o !== 'object') return null;
+    const title = String(o.title ?? '').replace(/\s+/g,' ').trim().slice(0,48); if(!title) return null;
+    const it = {title};
+    for(const k of ['note','due','urgency']){ const v = String(o[k] ?? '').trim(); if(v) it[k] = v.slice(0, k === 'note' ? 300 : 40); }
+    return it;
+  };
+  let items = [];
+  if(q.has('items')){ try { const a = JSON.parse(q.get('items')); if(Array.isArray(a)) items = a.slice(0,MAX).map(clean).filter(Boolean); } catch(e){} }
+  else items = [clean({title:q.get('title'), note:q.get('note'), due:q.get('due'), urgency:q.get('urgency')})].filter(Boolean);
+  const $ = id => document.getElementById(id);
+  if(!items.length){
+    $('card').classList.add('bad'); $('h').textContent = 'This link has no tasks in it';
+    $('sub').textContent = 'Ask whoever made it to include at least a title, like todopop.app/add?title=Laundry.';
+    $('open').remove(); return;
+  }
+  const fmtDue = v => { const d = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T23:59') : new Date(v); return isNaN(d) ? '' : 'Due ' + d.toLocaleString(undefined, {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); };
+  const URG = {remind:'Remind', soon:'Soon', today:'Today', now:'Now!', 'now!':'Now!', '1':'Remind', '2':'Soon', '3':'Today', '4':'Now!'};
+  $('h').textContent = items.length === 1 ? 'Add 1 bubble to TODOPOP' : `Add ${items.length} bubbles to TODOPOP`;
+  for(const it of items){
+    const li = document.createElement('li'), dot = document.createElement('i'), txt = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = it.title; txt.append(b);
+    const meta = [URG[(it.urgency||'').toLowerCase()], it.due && fmtDue(it.due), it.note].filter(Boolean).join(' · ');
+    if(meta){ const s = document.createElement('small'); s.textContent = meta; txt.append(s); }
+    li.append(dot, txt); $('list').append(li);
+  }
+  const link = items.length === 1
+    ? 'todopop://add?' + new URLSearchParams(Object.entries(items[0])).toString()
+    : 'todopop://add-batch?items=' + encodeURIComponent(JSON.stringify(items));
+  $('open').href = link;
+})();
+</script>
+</body>
+</html>

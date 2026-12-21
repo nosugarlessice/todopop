@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('todopop', {
   onPause: (cb) => ipcRenderer.on('pause', (_e, mode) => cb(mode)),
   setPaused: (on) => ipcRenderer.send('paused', !!on),
   setAside: (on) => ipcRenderer.send('aside', !!on), // step aside: the window hides until it's brought back
+  onLink: (cb) => { ipcRenderer.on('link', (_e, link) => cb(link)); ipcRenderer.send('page-ready'); }, // todopop:// links, already checked in main; the page asks before adding
   onAside: (cb) => ipcRenderer.on('aside', (_e, mode) => cb(mode)), // 'on' | '30' | '60' | 'off', from the shortcut or the tray
   platform: process.platform,
   getVersion: () => ipcRenderer.invoke('app-version'),

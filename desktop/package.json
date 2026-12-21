@@ -70,7 +70,15 @@
       ],
       "addAutoLaunchExtension": true,
       "artifactName": "TODOPOP-store.${ext}"
-    }
+    },
+    "protocols": [
+      {
+        "name": "TODOPOP",
+        "schemes": [
+          "todopop"
+        ]
+      }
+    ]
   },
   "repository": "github:nosugarlessice/todopop",
   "dependencies": {

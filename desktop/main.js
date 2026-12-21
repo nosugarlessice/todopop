@@ -116,6 +116,7 @@ function createOverlay() {
   // if the system moves or resizes the window (a new screen, the Dock appearing), tell the page so its panels stay clear
   const sendInsets = () => { if (win && !win.isDestroyed()) win.webContents.send('insets', insets()); };
   win.on('move', sendInsets); win.on('resize', sendInsets); win.webContents.on('did-finish-load', sendInsets);
+  win.webContents.on('did-start-loading', () => { pageReady = false; }); // a reloading page can't take a link yet: hold it until it says it's ready
   if (!isMac) {
     // Clicking the taskbar icon never hides the bubbles: it brings up the control panel instead.
     win.on('minimize', () => { win.restore(); selfFocus = Date.now(); win.focus(); win.webContents.send('show-panel'); });
@@ -345,7 +346,48 @@ ipcMain.on('set-interactive', (_event, on) => {
   win.setIgnoreMouseEvents(!on, { forward: true });
 });
 
-app.on('second-instance', showPanel);
+// ---------- todopop:// links (so Claude, or any page, can hand you bubbles) ----------
+// todopop://add?title=…&note=…&due=…&urgency=…  and  todopop://add-batch?items=[{title, note?, due?, urgency?}, …]
+// A link can only ever propose bubbles: main checks its shape, the page shows what it would add and waits for you to
+// click Add. Nothing else in a link is run, opened or fetched.
+const LINK_MAX = 8000, LINK_ITEMS = 20;
+let pendingLinks = [], pageReady = false;
+function parseLink(raw) {
+  if (typeof raw !== 'string' || raw.length > LINK_MAX || !/^todopop:/i.test(raw)) return null;
+  let u; try { u = new URL(raw); } catch { return null; }
+  const action = (u.hostname || u.pathname.replace(/^\/+/, '').split('/')[0]).toLowerCase(); // todopop://add and todopop:add both work
+  const one = (o) => {
+    if (!o || typeof o !== 'object') return null;
+    const title = String(o.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 48);
+    if (!title) return null;
+    const item = { title };
+    if (o.note != null && String(o.note).trim()) item.note = String(o.note).trim().slice(0, 300);
+    if (o.due != null && String(o.due).trim()) item.due = String(o.due).trim().slice(0, 40);
+    if (o.urgency != null && String(o.urgency).trim()) item.urgency = String(o.urgency).trim().toLowerCase().slice(0, 10);
+    return item;
+  };
+  let items = [];
+  if (action === 'add') items = [one({ title: u.searchParams.get('title'), note: u.searchParams.get('note'), due: u.searchParams.get('due'), urgency: u.searchParams.get('urgency') })];
+  else if (action === 'add-batch') { try { const a = JSON.parse(u.searchParams.get('items') || '[]'); items = Array.isArray(a) ? a.slice(0, LINK_ITEMS).map(one) : []; } catch { items = []; } }
+  else return null;
+  items = items.filter(Boolean);
+  return items.length ? { items } : null;
+}
+function deliverLink(raw) {
+  const link = parseLink(raw); if (!link) return;
+  if (!win || win.isDestroyed() || !pageReady) { pendingLinks.push(link); return; }
+  if (aside) sendAside('off'); // you clicked a link: show the bubbles so you can see what it adds
+  win.showInactive();
+  win.webContents.send('link', link);
+}
+const linkIn = (argv) => (argv || []).find(a => typeof a === 'string' && /^todopop:/i.test(a));
+if (process.defaultApp && process.argv.length >= 2) app.setAsDefaultProtocolClient('todopop', process.execPath, [path.resolve(process.argv[1])]);
+else app.setAsDefaultProtocolClient('todopop');
+app.on('open-url', (e, url) => { e.preventDefault(); deliverLink(url); }); // macOS
+{ const first = linkIn(process.argv); if (first) pendingLinks.push(parseLink(first)); pendingLinks = pendingLinks.filter(Boolean); } // Windows: the link that started TODOPOP
+ipcMain.on('page-ready', () => { pageReady = true; const q = pendingLinks; pendingLinks = []; for (const l of q) { if (aside) sendAside('off'); win.showInactive(); win.webContents.send('link', l); } });
+
+app.on('second-instance', (_e, argv) => { const l = linkIn(argv); if (l) deliverLink(l); else showPanel(); });
 
 if (!isMac) app.setAppUserModelId('app.todopop.desktop'); // the taskbar shows TODOPOP's name and icon
 
