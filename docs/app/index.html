@@ -931,6 +931,16 @@ html.remote .task .name:active{opacity:.6}
 .cal-card .field-label{margin-right:4px}
 .calx-opt{display:flex; align-items:center; justify-content:space-between; gap:10px}
 .calx .sync-row .btn{flex:none}
+.agx .sync-row .btn{flex:none} #agx-links{align-items:center}
+.agx-list{list-style:none; margin:0; padding:0; display:grid; gap:8px} .agx-list:empty{display:none}
+.agx-list li{display:flex; align-items:center; gap:10px}
+.agx-list .who{flex:1; min-width:0; display:grid; line-height:1.3}
+.agx-list .who b{font-weight:400; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.agx-list .who small{font-size:11px; color:var(--ink-soft)}
+html[lang="zh-CN"] .agx-list .who{line-height:1.55; gap:3px}
+.agx-list .close{position:static; width:26px; height:26px; flex:none}
+.agx-digits{margin:2px 0 0; font:400 28px/1 var(--f-body); letter-spacing:.2em; text-indent:.2em; text-align:center; padding:14px 0; border:1px dotted var(--ink); border-radius:16px; user-select:all}
+.agx-keyv{font-family:var(--f-mono) !important; font-size:11px !important}
 #offx-list{width:100%; min-height:5.4em; resize:vertical; font:inherit; font-size:12px !important; line-height:1.5}
 .offx-perm{display:grid; gap:8px; justify-items:start}
 .gnew-pop{position:fixed; z-index:30; inset:0; display:grid; place-items:center; background:color-mix(in srgb, var(--paper) 55%, transparent);
@@ -1152,6 +1162,25 @@ html[lang="zh-CN"] .note{line-height:1.65} /* CJK notes: lines were touching */
           <div class="sync-links"><button type="button" class="link" id="calx-now">Check now</button><button type="button" class="link" id="calx-out">Disconnect</button></div>
         </div>
         <p class="note sync-err" id="calx-err" hidden></p>
+      </div>
+      <div class="sync agx" id="agx" hidden>
+        <div class="sync-top"><span class="field-label" id="agx-label">Agents</span><span class="sync-state" id="agx-state"></span></div>
+        <p class="note" id="agx-why"></p>
+        <ul class="agx-list" id="agx-list"></ul>
+        <div class="sync-step" id="agx-pair" hidden>
+          <div class="calx-opt"><span class="field-label" id="agx-may">It may</span><div class="seg lang-seg" id="agx-can" role="group" aria-label="What it may do"><button type="button" data-s="add"></button><button type="button" data-s="read"></button><button type="button" data-s="complete"></button></div></div>
+          <p class="agx-digits" id="agx-digits" aria-live="polite"></p>
+          <p class="note" id="agx-how"></p>
+          <div class="sync-row"><input class="text-in" id="agx-url" readonly aria-label="Server address"><button type="button" class="btn small" id="agx-copy">Copy</button></div>
+          <div class="sync-links"><button type="button" class="link" id="agx-keymake">Make an API key instead</button><button type="button" class="link" id="agx-cancel">Cancel</button></div>
+        </div>
+        <div class="sync-step" id="agx-keybox" hidden>
+          <p class="note" id="agx-keynote"></p>
+          <div class="sync-row"><input class="text-in agx-keyv" id="agx-keyv" readonly aria-label="API key"><button type="button" class="btn small" id="agx-keycopy">Copy</button></div>
+          <div class="sync-links"><button type="button" class="link" id="agx-keydone">Done</button></div>
+        </div>
+        <div class="sync-links" id="agx-links"><button type="button" class="btn small solid" id="agx-new">Connect an agent</button><button type="button" class="link" id="agx-out" hidden>Disconnect all</button></div>
+        <p class="note sync-err" id="agx-err" hidden></p>
       </div>
       <div class="sync offx" id="offx" hidden>
         <div class="sync-top"><span class="field-label">Off-task check</span><span class="sync-state" id="offx-state"></span></div>
@@ -2369,16 +2398,18 @@ function showLinkAsk(){
   $('#linkask-no').textContent = L('Not now', '先不要'); $('#linkask-yes').textContent = items.length === 1 ? L('Add', '添加') : L(`Add ${items.length}`, `添加 ${items.length} 个`);
   box.hidden = false; updateInteractive();
 }
-function addLinkItems(items){
+function addLinkItems(items, quiet){
+  const made = [];
   for(const it of items){
     const R = it.level === 1 ? 34 : 42, p = freeSpot(R);
     const b = makeBubble({name:it.title, level:it.level, R, hx:p.x, hy:p.y, order:topOrder(), group:null, url:it.url, due:it.due});
     if(it.step) b.steps.push({id:'s' + Date.now().toString(36) + Math.random().toString(36).slice(2,6), name:it.step, done:false});
-    bubbles.push(b);
+    bubbles.push(b); made.push(b);
   }
   if(items.some(i => i.due)) dueTick();
   blowSound(); renderTasks(); save();
-  showToast(items.length === 1 ? L(`Added “${items[0].title}”`, `已添加“${items[0].title}”`) : L(`Added ${items.length} bubbles`, `已添加 ${items.length} 个泡泡`), false);
+  if(!quiet) showToast(items.length === 1 ? L(`Added “${items[0].title}”`, `已添加“${items[0].title}”`) : L(`Added ${items.length} bubbles`, `已添加 ${items.length} 个泡泡`), false);
+  return made;
 }
 function takeLink(link){ const items = cleanLinkItems(link); if(!items.length) return; linkQueue.push(items); if(linkQueue.length === 1) showLinkAsk(); }
 $('#linkask-yes').onclick = () => { const items = linkQueue.shift(); if(items) addLinkItems(items); showLinkAsk(); };
@@ -4613,6 +4644,160 @@ async function syncInit(){
   document.addEventListener('visibilitychange', () => { if(!document.hidden && sync.on) syncPull(false).then(syncPush).catch(() => {}); });
 }
 const syncBoot = syncInit();
+
+/* ---------- connect an agent: any AI agent or script can add bubbles (opt-in, no account) ----------
+   This computer gets a random device id and secret; the 6-digit code lets one agent connect to it. The agent server
+   (agent-server/ in the repo) keeps only that id, the agents' tokens and bubbles waiting to be picked up; this app
+   checks in every few seconds while an agent is connected, adds what's waiting and reports what got popped. */
+const AGENT_URL = 'https://todopop-agents.vercel.app';
+const AGX = { dev: store.get('agentDev') || null, agents: store.get('agentList') || [], code: null, mirror: false, timer: null, busy: false,
+  can: store.get('agentCan') || ['add', 'read'], key: null, lastOpen: '', known: new Set(store.get('agentKnown') || []), err: '' };
+async function agentRpc(fn, args){
+  const r = await fetch(`${SYNC_URL}/rest/v1/rpc/${fn}`, {method:'POST', body:JSON.stringify(args || {}),
+    headers:{apikey:SYNC_KEY, Authorization:`Bearer ${SYNC_KEY}`, 'Content-Type':'application/json'}});
+  const t = await r.text(); let d = null; try{ d = t ? JSON.parse(t) : null; }catch(e){}
+  if(!r.ok){ const e = new Error(d?.message || 'error'); e.code = d?.message; throw e; }
+  return d;
+}
+const agentAuth = () => ({p_device:AGX.dev.id, p_secret:AGX.dev.secret});
+async function agentDevice(){
+  if(AGX.dev) return AGX.dev;
+  const d = await agentRpc('agent_device_new'); AGX.dev = {id:d.device_id, secret:d.secret}; store.set('agentDev', AGX.dev); return AGX.dev;
+}
+function agentForget(){ AGX.dev = null; AGX.agents = []; AGX.code = null; AGX.known = new Set(); store.set('agentDev', null); store.set('agentList', []); store.set('agentKnown', []); }
+const agentAgo = t => { if(!t) return L('not used yet', '还没用过'); const m = Math.round((Date.now() - Date.parse(t))/60000);
+  return m < 1 ? L('used just now', '刚刚用过') : m < 60 ? L(`used ${m} min ago`, `${m} 分钟前用过`) : m < 1440 ? L(`used ${Math.round(m/60)} h ago`, `${Math.round(m/60)} 小时前用过`) : L(`used ${Math.round(m/1440)} d ago`, `${Math.round(m/1440)} 天前用过`); };
+const AGX_CAN = {add:['adds', '添加'], read:['sees your list', '查看清单'], complete:['pops', '戳破']};
+function paintAgents(){
+  const box = $('#agx'); if(!box) return;
+  const on = AGX.agents.length > 0, pairing = !!AGX.code, keying = !!AGX.key;
+  $('#agx-label').textContent = L('Agents', 'AI 助手');
+  const st = $('#agx-state'); st.dataset.s = AGX.err ? 'off' : on ? 'on' : ''; st.textContent = AGX.err ? L('Offline', '离线') : on ? L(`${AGX.agents.length} connected`, `已连接 ${AGX.agents.length} 个`) : T('Off');
+  $('#agx-why').hidden = on || pairing || keying;
+  $('#agx-why').textContent = L('Let an AI assistant or a script add bubbles for you. No account to make.', '让 AI 助手或脚本帮你添加泡泡。不用注册账号。');
+  const list = $('#agx-list'); list.textContent = '';
+  for(const a of AGX.agents){
+    const li = document.createElement('li'), who = document.createElement('span'), b = document.createElement('b'), s = document.createElement('small'), x = document.createElement('button');
+    who.className = 'who'; b.textContent = a.name; b.title = a.name;
+    s.textContent = (a.scopes || []).map(k => L(...AGX_CAN[k] || [k, k])).join(L(', ', '、')) + ' · ' + agentAgo(a.used_at);
+    x.type = 'button'; x.className = 'close'; x.setAttribute('aria-label', L(`Remove ${a.name}`, `移除 ${a.name}`)); x.title = L('Remove', '移除');
+    x.innerHTML = '<svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg>'; x.onclick = () => agentRemove(a);
+    who.append(b, s); li.append(who, x); list.append(li);
+  }
+  $('#agx-pair').hidden = !pairing; $('#agx-keybox').hidden = !keying;
+  $('#agx-links').hidden = pairing || keying;
+  $('#agx-new').textContent = on ? L('Connect another', '再连接一个') : L('Connect an agent', '连接 AI 助手');
+  $('#agx-new').className = on ? 'link' : 'btn small solid';
+  $('#agx-out').hidden = !AGX.dev || !on; $('#agx-out').textContent = L('Disconnect all', '全部断开');
+  $('#agx-may').textContent = L('It may', '允许');
+  const names = {add:L('Add', '添加'), read:L('See', '查看'), complete:L('Pop', '戳破')};
+  document.querySelectorAll('#agx-can [data-s]').forEach(b => { b.textContent = names[b.dataset.s]; const o = AGX.can.includes(b.dataset.s); b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); });
+  if(pairing){
+    const left = Math.max(0, Math.round((Date.parse(AGX.code.expires_at) - Date.now())/1000)), mm = `${Math.floor(left/60)}:${String(left%60).padStart(2, '0')}`;
+    $('#agx-digits').textContent = AGX.code.code.slice(0, 3) + ' ' + AGX.code.code.slice(3);
+    $('#agx-how').textContent = left ? L(`Add TODOPOP to your agent with this address, then type the code when it asks. The code works for ${mm}.`, `在你的 AI 助手里用这个地址添加 TODOPOP，它问的时候输入这个码。还能用 ${mm}。`)
+      : L('This code has run out. Make a new one.', '这个码过期了。再生成一个吧。');
+    $('#agx-url').value = AGENT_URL + '/mcp';
+    $('#agx-keymake').textContent = L('Make an API key instead', '改用 API 密钥'); $('#agx-cancel').textContent = left ? L('Cancel', '取消') : L('New code', '新的码');
+  }
+  if(keying){
+    $('#agx-keynote').textContent = L('For scripts and automations. Copy it now: it’s shown only this once.', '给脚本和自动化用。现在就复制：它只显示这一次。');
+    $('#agx-keyv').value = AGX.key; $('#agx-keydone').textContent = L('Done', '完成');
+  }
+  $('#agx-copy').textContent = $('#agx-keycopy').textContent = L('Copy', '复制');
+  $('#agx-err').hidden = !AGX.err; $('#agx-err').textContent = AGX.err;
+}
+function agentFail(e){
+  AGX.err = e?.code === 'unauthorized' ? '' : !navigator.onLine ? L('You’re offline. Agents’ bubbles arrive when you’re back.', '你现在离线。联网后会收到 AI 助手添加的泡泡。')
+    : /function|PGRST|schema/i.test(String(e?.message)) ? L('The agent service isn’t set up yet.', 'AI 助手服务还没设置好。') : L('Couldn’t reach the agent service.', '连不上 AI 助手服务。');
+  if(e?.code === 'unauthorized') agentForget(); // the device was removed on the server
+  paintAgents();
+}
+async function agentPair(){
+  try{ await agentDevice(); AGX.key = null; AGX.code = await agentRpc('agent_pair_code', {...agentAuth(), p_scopes:AGX.can}); AGX.err = ''; paintAgents(); agentSchedule(1500); }
+  catch(e){ agentFail(e); }
+}
+async function agentMakeKey(){
+  try{ await agentDevice(); const n = AGX.agents.filter(a => a.kind === 'key').length + 1;
+    const k = await agentRpc('agent_key_new', {...agentAuth(), p_name:L(`API key ${n}`, `API 密钥 ${n}`), p_scopes:AGX.can});
+    if(AGX.code) agentRpc('agent_pair_cancel', agentAuth()).catch(() => {});
+    AGX.code = null; AGX.key = k.key; AGX.err = ''; await agentTick(); paintAgents(); }
+  catch(e){ agentFail(e); }
+}
+async function agentRemove(a){
+  if(!(await ask(L(`Remove ${a.name}? It won’t be able to reach your bubbles any more.`, `要移除 ${a.name} 吗？它将不能再访问你的泡泡。`), L('Remove', '移除'), L('Keep', '保留')))) return;
+  try{ AGX.agents = await agentRpc('agent_revoke', {...agentAuth(), p_agent:a.id}); store.set('agentList', AGX.agents); AGX.err = ''; }catch(e){ agentFail(e); }
+  paintAgents();
+}
+async function agentUnpair(){
+  if(!(await ask(L('Disconnect every agent? Everything TODOPOP kept for them on the server is deleted. Your bubbles stay here.', '要断开所有 AI 助手吗？服务器上为它们保存的内容会全部删除。泡泡会留在这里。'), L('Disconnect', '断开'), L('Keep', '保留')))) return;
+  try{ await agentRpc('agent_unpair', agentAuth()); }catch(e){ if(e?.code !== 'unauthorized'){ agentFail(e); return; } }
+  agentForget(); AGX.err = ''; paintAgents();
+}
+// one check-in: hand over what got popped here, pick up what agents added or popped
+async function agentTick(){
+  if(!AGX.dev || AGX.busy || !navigator.onLine) return;
+  AGX.busy = true;
+  try{
+    const all = [...bubbles, ...(stash || [])].filter(b => !b.deflate), cur = new Set(all.map(b => String(b.id)));
+    const popped = [...AGX.known].filter(id => !cur.has(id));
+    let open = null;
+    if(AGX.mirror){
+      const snap = all.filter(b => !isSample(b)).map(b => ({app_id:String(b.id), title:b.name, due:b.due ? new Date(b.due).toISOString() : null, urgency:String(b.level)}));
+      const sig = JSON.stringify(snap); if(sig !== AGX.lastOpen){ open = snap; AGX.lastOpen = sig; }
+    }
+    const r = await agentRpc('agent_sync', {...agentAuth(), p_taken:AGX.taken || [], p_popped:popped, p_open:open});
+    AGX.taken = [];
+    for(const id of popped) AGX.known.delete(id);
+    if(open) for(const o of open) AGX.known.add(o.app_id);
+    if(r.mirror && !AGX.mirror) AGX.lastOpen = ''; // just switched on: send the whole list next time
+    AGX.mirror = r.mirror;
+    const before = AGX.agents.length; AGX.agents = r.agents; store.set('agentList', r.agents);
+    if(AGX.code && !r.code){ // the code was used
+      const fresh = r.agents.length > before ? r.agents[r.agents.length - 1] : null;
+      AGX.code = null; if(fresh) showToast(L(`${fresh.name} is connected`, `${fresh.name} 已连接`), false);
+    } else if(AGX.code && r.code) AGX.code = r.code;
+    // bubbles an agent added
+    const taken = [];
+    for(const p of r.pending){
+      const items = cleanLinkItems({items:[p]}); if(!items.length) continue;
+      const [b] = addLinkItems(items, true); taken.push({id:p.id, app_id:String(b.id)}); AGX.known.add(String(b.id));
+    }
+    if(taken.length){
+      const who = r.pending[0].agent || L('An agent', 'AI 助手'), n = taken.length;
+      showToast(n === 1 ? L(`${who} added “${r.pending[0].title}”`, `${who} 添加了“${r.pending[0].title}”`) : L(`${who} added ${n} bubbles`, `${who} 添加了 ${n} 个泡泡`), false);
+      AGX.taken = taken; setTimeout(agentTick, 300);
+    }
+    // bubbles an agent popped
+    for(const id of r.closing){ const b = all.find(x => String(x.id) === id); if(b) pop(b, true); else AGX.known.add(id); }
+    store.set('agentKnown', [...AGX.known]);
+    if(AGX.err){ AGX.err = ''; }
+  }catch(e){ agentFail(e); }
+  finally{ AGX.busy = false; paintAgents(); }
+}
+function agentSchedule(ms){
+  clearTimeout(AGX.timer);
+  if(!AGX.dev || (!AGX.agents.length && !AGX.code)) return;
+  AGX.timer = setTimeout(async () => { await agentTick(); agentSchedule(AGX.code ? 3000 : document.hidden ? 15000 : 6000); }, ms);
+}
+if(!REMOTE && SYNC_READY){
+  $('#agx').hidden = false;
+  $('#agx-new').addEventListener('click', agentPair);
+  $('#agx-cancel').addEventListener('click', () => { const left = AGX.code && Date.parse(AGX.code.expires_at) > Date.now();
+    if(!left) return agentPair(); agentRpc('agent_pair_cancel', agentAuth()).catch(() => {}); AGX.code = null; paintAgents(); });
+  $('#agx-out').addEventListener('click', agentUnpair);
+  $('#agx-keymake').addEventListener('click', agentMakeKey);
+  $('#agx-keydone').addEventListener('click', () => { AGX.key = null; paintAgents(); agentSchedule(500); });
+  const copy = (id, msg) => async () => { try{ await navigator.clipboard.writeText($(id).value); showToast(msg(), false); }catch(e){ $(id).select(); } };
+  $('#agx-copy').addEventListener('click', copy('#agx-url', () => L('Address copied', '地址已复制')));
+  $('#agx-keycopy').addEventListener('click', copy('#agx-keyv', () => L('Key copied', '密钥已复制')));
+  $('#agx-can').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return;
+    const s = b.dataset.s, next = AGX.can.includes(s) ? AGX.can.filter(x => x !== s) : [...AGX.can, s];
+    if(!next.length) return; AGX.can = next; store.set('agentCan', next); paintAgents(); if(AGX.code) agentPair(); });
+  setInterval(() => { if(AGX.code) paintAgents(); }, 1000);
+  addEventListener('online', () => agentSchedule(500));
+  paintAgents(); agentSchedule(2000);
+}
 /* ---------- the Android app (the same page, wrapped with Capacitor) ---------- */
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 if(NATIVE){

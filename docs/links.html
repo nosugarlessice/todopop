@@ -83,7 +83,7 @@ https://todopop.app/add?items=&lt;URL-encoded JSON array&gt;
 <tr><td><code>due</code></td><td>No</td><td>ISO 8601, like <code>2026-12-23T17:00</code> or <code>2026-12-23T17:00-05:00</code>. A date alone means the end of that day.</td></tr>
 <tr><td><code>urgency</code></td><td>No</td><td><code>remind</code>, <code>soon</code> (default), <code>today</code> or <code>now</code>. Sets how fast the bubble grows.</td></tr>
 </table>
-<p style="font-size:13px;color:var(--soft);margin-top:14px">For agents: write the web link as a normal Markdown link, one per message, and tell the person TODOPOP will ask before adding. Coming next: connect an agent directly, with an MCP server and a REST API.</p>
+<p style="font-size:13px;color:var(--soft);margin-top:14px">For agents: write the web link as a normal Markdown link, one per message, and tell the person TODOPOP will ask before adding. To let an agent add bubbles without asking each time, <a href="agents">connect it</a>.</p>
 </main>
 <script>
 const enc = o => new URLSearchParams(Object.entries(o).filter(([,v]) => v)).toString();

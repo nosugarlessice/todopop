@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Connect an agent to TODOPOP</title>
+<meta name="description" content="Let any AI agent, script or automation add, list and pop TODOPOP bubbles: a remote MCP server, a REST API and links. No account needed.">
+<meta name="theme-color" content="#1A419E">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="canonical" href="https://todopop.app/agents">
+<style>
+@font-face{font-family:'Unbounded';font-weight:300;font-display:swap;src:url(fonts/unbounded-latin-300-normal.woff2) format('woff2')}
+@font-face{font-family:'Unbounded';font-weight:400;font-display:swap;src:url(fonts/unbounded-latin-400-normal.woff2) format('woff2')}
+:root{--ink:#1A419E; --soft:#728AC1; --paper:#F7F7F5; --tint:#E6EAF4}
+*{box-sizing:border-box}
+body{margin:0; background:var(--paper) radial-gradient(circle,#D6D6D0 1.2px,transparent 1.5px) 0 0/22px 22px; color:var(--ink);
+  font-family:'Unbounded',system-ui,sans-serif; font-weight:300; line-height:1.6}
+main{max-width:860px; margin:0 auto; padding:48px 16px 80px}
+a{color:var(--ink)}
+.logo{display:inline-block; font-weight:400; font-size:18px; letter-spacing:.03em; border:2.5px solid var(--ink); border-radius:999px; padding:5px 16px; background:#fff; text-decoration:none}
+h1{font-weight:400; font-size:clamp(28px,5vw,40px); line-height:1.15; margin:32px 0 10px}
+h2{font-weight:400; font-size:20px; margin:44px 0 6px}
+.lead{font-size:16px; max-width:62ch; margin:0}
+.label{font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--soft); margin:0 0 6px}
+.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; margin-top:16px}
+.ex{background:#fff; border:1.5px solid var(--ink); border-radius:22px; padding:18px; display:flex; flex-direction:column; gap:10px}
+.ex h3{margin:0; font-weight:400; font-size:15px}
+.ex p{margin:0; font-size:12.5px; color:var(--soft)}
+.ex .row{display:flex; gap:8px; flex-wrap:wrap; margin-top:auto}
+.btn{display:inline-block; text-decoration:none; font-weight:400; font-size:12.5px; border-radius:999px; padding:9px 14px; border:1.5px solid var(--ink); background:#fff; color:var(--ink); cursor:pointer; font-family:inherit}
+.btn.solid{background:var(--ink); color:#fff}
+.btn:focus-visible, input:focus-visible, select:focus-visible{outline:3px solid var(--soft); outline-offset:2px}
+code, pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px}
+pre{background:#fff; border:1.5px solid var(--tint); border-radius:16px; padding:14px 16px; overflow-x:auto; white-space:pre-wrap; word-break:break-all; margin:8px 0 0}
+.builder{background:#fff; border:1.5px solid var(--ink); border-radius:22px; padding:20px; display:grid; gap:12px; margin-top:16px}
+.builder label{display:grid; gap:4px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--soft)}
+.builder input, .builder select{font:inherit; font-size:14px; color:var(--ink); border:1.5px solid var(--tint); border-radius:12px; padding:10px 12px; background:var(--paper); text-transform:none; letter-spacing:0}
+.two{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+@media (max-width:560px){ .two{grid-template-columns:1fr} }
+table{border-collapse:collapse; width:100%; font-size:13px; margin-top:10px; background:#fff; border-radius:16px; overflow:hidden}
+th, td{text-align:left; padding:10px 12px; border-bottom:1px solid var(--tint); vertical-align:top}
+th{font-weight:400; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--soft)}
+.note{background:var(--tint); border:2px solid var(--ink); border-radius:16px; padding:14px 18px; font-size:14px; margin-top:18px}
+.steps{margin:12px 0 0; padding-left:1.3em; font-size:14px} .steps li{margin:6px 0}
+.url{display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap}
+.url code{flex:1; min-width:220px; background:#fff; border:1.5px solid var(--ink); border-radius:999px; padding:10px 16px; font-size:13.5px; overflow-wrap:anywhere}
+p{max-width:66ch} h2 + p, h3 + p{margin-top:6px}
+h3{font-weight:400; font-size:15px; margin:26px 0 0}
+p, li, td{text-wrap:pretty} h1, h2{text-wrap:balance}
+</style>
+</head>
+<body>
+<main>
+<a class="logo" href="./">TODOPOP</a>
+<h1>Connect an agent</h1>
+<p class="lead">Let an AI assistant, a script or an automation add bubbles for you, see what's open and pop what's done. It's off until you turn it on, and there's no account to make.</p>
+
+<div class="note">Needs TODOPOP 0.1.10 or later on your computer.</div>
+
+<h2>1. Make a code in TODOPOP</h2>
+<ol class="steps">
+  <li>Open TODOPOP and click the third O in the logo.</li>
+  <li>Under <b>Agents</b>, click <b>Connect an agent</b>.</li>
+  <li>Choose what it may do: <b>Add</b> bubbles, <b>See</b> your open bubbles, <b>Pop</b> them. You get a 6-digit code that works for 10 minutes, once.</li>
+</ol>
+
+<h2>2. Add TODOPOP to your agent</h2>
+<p>Any agent that supports remote MCP servers can connect with this address. When it asks you to sign in, a TODOPOP page asks for the code, and that's it.</p>
+<div class="url"><code id="mcp">https://todopop-agents.vercel.app/mcp</code><button class="btn" type="button" data-copy="mcp">Copy</button></div>
+<h3>Claude</h3>
+<p>Settings → Connectors → Add custom connector. Paste the address and click Connect.</p>
+<h3>ChatGPT, Cursor, VS Code and others</h3>
+<p>Add a remote MCP server (sometimes called a custom connector) with the same address. In a config file it looks like this:</p>
+<pre>{ "mcpServers": { "todopop": { "url": "https://todopop-agents.vercel.app/mcp" } } }</pre>
+
+<p class="label" style="margin-top:22px">What your agent can do</p>
+<table>
+<tr><th>Tool</th><th>Needs</th><th>What it does</th></tr>
+<tr><td><code>create_bubble</code></td><td>Add</td><td>Adds one task: <code>title</code>, and optionally <code>note</code>, <code>due</code>, <code>urgency</code>.</td></tr>
+<tr><td><code>create_bubbles</code></td><td>Add</td><td>Adds 1 to 50 tasks at once, like a study plan or meeting action items.</td></tr>
+<tr><td><code>list_bubbles</code></td><td>See</td><td>Lists your open bubbles, each with an id.</td></tr>
+<tr><td><code>complete_bubble</code></td><td>Pop</td><td>Pops a bubble by its id.</td></tr>
+</table>
+
+<h2>3. Or use the REST API</h2>
+<p>For scripts, Shortcuts, Zapier and anything without MCP. In TODOPOP, click <b>Connect an agent</b>, choose what it may do, then <b>Make an API key instead</b>. Send the key as a bearer token.</p>
+<pre>curl -X POST https://todopop-agents.vercel.app/bubbles \
+  -H "Authorization: Bearer tp_…" -H "Content-Type: application/json" \
+  -d '{"title":"Problem set 6","due":"2026-12-23","urgency":"today","note":"https://example.edu/ps6"}'</pre>
+<table>
+<tr><th>Request</th><th>Needs</th><th>Body or result</th></tr>
+<tr><td><code>POST /bubbles</code></td><td>Add</td><td><code>{title, note?, due?, urgency?}</code> → <code>201 {bubble}</code></td></tr>
+<tr><td><code>POST /bubbles/batch</code></td><td>Add</td><td><code>{items:[…]}</code>, 1 to 50 → <code>201 {bubbles}</code></td></tr>
+<tr><td><code>GET /bubbles</code></td><td>See</td><td><code>{bubbles:[{id, title, note, due, urgency, status, added_by}]}</code></td></tr>
+<tr><td><code>POST /bubbles/{id}/complete</code></td><td>Pop</td><td><code>{bubble}</code></td></tr>
+</table>
+<p style="font-size:13px;color:var(--soft);margin-top:12px">Errors come back as <code>{error, message}</code>: 401 a key that was removed, 403 not allowed, 404 no such bubble, 429 more than 60 requests a minute.</p>
+
+<h2>The fields</h2>
+<table>
+<tr><th>Field</th><th>What it does</th></tr>
+<tr><td><code>title</code></td><td>The task, up to 48 characters. Required.</td></tr>
+<tr><td><code>note</code></td><td>A web address becomes the bubble's link. Anything else becomes its first step.</td></tr>
+<tr><td><code>due</code></td><td>ISO 8601, like <code>2026-12-23T17:00</code>. A date alone means the end of that day on your computer.</td></tr>
+<tr><td><code>urgency</code></td><td><code>remind</code>, <code>soon</code> (default), <code>today</code> or <code>now</code>. How big the bubble starts and how fast it grows.</td></tr>
+</table>
+<p style="font-size:13px;color:var(--soft);margin-top:12px">New bubbles show up within a few seconds while TODOPOP is open, or the next time you open it. Status is <code>pending</code> until then, <code>open</code> once it's on your screen, and <code>completing</code> right after a pop.</p>
+
+<h2>Without connecting anything</h2>
+<p>An agent can also hand you tasks as a link that you click and confirm: <code>todopop://add?title=…</code> or <code>https://todopop.app/add?title=…</code>. See <a href="links.html">links</a> for the format and samples.</p>
+
+<h2>What's kept, and removing it</h2>
+<p>The agent service keeps only a random id for your computer, each connected agent's name and what it may do, and bubbles waiting to reach your computer. While an agent with <b>See</b> is connected, it also keeps the titles and deadlines of your open bubbles so the agent can list them. No email, no password.</p>
+<p>Remove one agent with the × next to it. <b>Disconnect all</b> deletes everything kept for your computer. More in the <a href="privacy.html">privacy notes</a>.</p>
+</main>
+<script>
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+  try{ await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent); b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500); }catch(e){}
+}));
+</script>
+</body>
+</html>

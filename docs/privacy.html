@@ -47,6 +47,7 @@ ul{padding-left:20px}
 <h2>What is sent, and why</h2>
 <ul>
   <li><b>Phone sync (only if you pair a phone):</b> your tasks, steps, groups, popped history and a few settings are stored with our sync provider, <a href="https://supabase.com">Supabase</a>, so your phone and computer show the same list. Pairing makes a random sync account with no name or email of yours in it, and only devices you paired can read it.</li>
+  <li><b>Connected agents (only if you connect one):</b> TODOPOP makes a random id for your computer and keeps, with Supabase, each agent's name and what it may do, a fingerprint of its key (never the key itself), and bubbles it added that haven't reached your computer yet. While an agent that may see your list is connected, the titles and deadlines of your open bubbles are kept too, so it can list them. Removing an agent deletes its access; <b>Disconnect all</b> deletes everything kept for your computer. See <a href="agents">Connect an agent</a>.</li>
   <li><b>Update checks:</b> the apps ask GitHub, where TODOPOP is published, whether there's a newer version. GitHub sees an ordinary request from your device's internet address.</li>
 </ul>
 
@@ -75,6 +76,7 @@ ul{padding-left:20px}
   <li>专注模式下，电脑端会查看最前面窗口的名称和标题，用来发现你是否走神。这些信息只在你的电脑上使用，不保存，也不发送。</li>
   <li>日历链接只读取、不写入，日历内容保存在你的电脑上。</li>
   <li>只有在你配对手机时，任务、步骤、分组、已完成记录和少量设置才会存到同步服务（Supabase），供你的手机和电脑同步。配对使用随机生成的账号，不包含你的姓名或邮箱。</li>
+  <li>只有在你连接 AI 助手时，才会为你的电脑生成一个随机编号，并在 Supabase 保存每个助手的名称、权限、密钥指纹（不保存密钥本身）以及还没送到电脑上的泡泡。如果某个助手可以查看清单，也会保存你未完成泡泡的标题和截止时间。“全部断开”会删除这些内容。</li>
   <li>App 会向 GitHub 检查是否有新版本。手机 App 只在扫描配对二维码时使用相机。</li>
   <li>卸载即删除该设备上的全部数据。如需删除同步副本，请在 <a href="https://github.com/nosugarlessice/todopop/issues">这里</a> 联系我们。</li>
 </ul>
