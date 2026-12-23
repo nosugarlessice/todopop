@@ -948,6 +948,7 @@ html.remote .task .name:active{opacity:.6}
 .agx-list .who small{font-size:11px; color:var(--ink-soft)}
 html[lang="zh-CN"] .agx-list .who{line-height:1.55; gap:3px}
 .agx-list .close{position:static; width:26px; height:26px; flex:none}
+.agx-coderow{align-items:center} .agx-coderow .agx-digits{flex:1; min-width:0}
 .agx-digits{margin:2px 0 0; font:400 28px/1 var(--f-body); letter-spacing:.2em; text-indent:.2em; text-align:center; padding:14px 0; border:1px dotted var(--ink); border-radius:16px; user-select:all}
 .agx-keyv{font-family:var(--f-mono) !important; font-size:11px !important}
 #offx-list{width:100%; min-height:5.4em; resize:vertical; font:inherit; font-size:12px !important; line-height:1.5}
@@ -1180,7 +1181,7 @@ html[lang="zh-CN"] .note{line-height:1.65} /* CJK notes: lines were touching */
         <ul class="agx-list" id="agx-list"></ul>
         <div class="sync-step" id="agx-pair" hidden>
           <div class="calx-opt"><span class="field-label" id="agx-may">It may</span><div class="seg lang-seg" id="agx-can" role="group" aria-label="What it may do"><button type="button" data-s="add"></button><button type="button" data-s="read"></button><button type="button" data-s="complete"></button></div></div>
-          <p class="agx-digits" id="agx-digits" aria-live="polite"></p>
+          <div class="sync-row agx-coderow"><p class="agx-digits" id="agx-digits" aria-live="polite"></p><button type="button" class="btn small" id="agx-codecopy">Copy</button></div>
           <p class="note" id="agx-how"></p>
           <div class="sync-row"><input class="text-in" id="agx-url" readonly aria-label="Server address"><button type="button" class="btn small" id="agx-copy">Copy</button></div>
           <div class="sync-links"><button type="button" class="link" id="agx-keymake">Make an API key instead</button><button type="button" class="link" id="agx-cancel">Cancel</button></div>
@@ -4715,7 +4716,7 @@ function paintAgents(){
     $('#agx-keynote').textContent = L('For scripts and automations. Copy it now: it’s shown only this once.', '给脚本和自动化用。现在就复制：它只显示这一次。');
     $('#agx-keyv').value = AGX.key; $('#agx-keydone').textContent = L('Done', '完成');
   }
-  $('#agx-copy').textContent = $('#agx-keycopy').textContent = L('Copy', '复制');
+  $('#agx-copy').textContent = $('#agx-keycopy').textContent = $('#agx-codecopy').textContent = L('Copy', '复制');
   $('#agx-err').hidden = !AGX.err; $('#agx-err').textContent = AGX.err;
 }
 function agentFail(e){
@@ -4802,6 +4803,8 @@ if(!REMOTE && SYNC_READY){
   const copy = (id, msg) => async () => { try{ await navigator.clipboard.writeText($(id).value); showToast(msg(), false); }catch(e){ $(id).select(); } };
   $('#agx-copy').addEventListener('click', copy('#agx-url', () => L('Address copied', '地址已复制')));
   $('#agx-keycopy').addEventListener('click', copy('#agx-keyv', () => L('Key copied', '密钥已复制')));
+  $('#agx-codecopy').addEventListener('click', async () => { if(!AGX.code) return;
+    try{ await navigator.clipboard.writeText(AGX.code.code); showToast(L('Code copied', '验证码已复制'), false); }catch(e){} });
   $('#agx-can').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return;
     const s = b.dataset.s, next = AGX.can.includes(s) ? AGX.can.filter(x => x !== s) : [...AGX.can, s];
     if(!next.length) return; AGX.can = next; store.set('agentCan', next); paintAgents(); if(AGX.code) agentPair(); });

@@ -68,7 +68,7 @@ p, li, td{text-wrap:pretty} h1, h2{text-wrap:balance}
 <p>Any agent that supports remote MCP servers can connect with this address. When it asks you to sign in, a TODOPOP page asks for the code, and that's it.</p>
 <div class="url"><code id="mcp">https://todopop-agents.vercel.app/mcp</code><button class="btn" type="button" data-copy="mcp">Copy</button></div>
 <h3>Claude</h3>
-<p>Settings → Connectors → Add custom connector. Paste the address and click Connect.</p>
+<p>Open <a href="https://claude.ai/plugins">Plugins</a>, choose Add, then Add custom connector. Paste the address and click Connect.</p>
 <h3>ChatGPT, Cursor, VS Code and others</h3>
 <p>Add a remote MCP server (sometimes called a custom connector) with the same address. In a config file it looks like this:</p>
 <pre>{ "mcpServers": { "todopop": { "url": "https://todopop-agents.vercel.app/mcp" } } }</pre>
