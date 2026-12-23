@@ -47,7 +47,7 @@ jobs:
               desktop/dist/TODOPOP-windows-setup.exe
               desktop/dist/TODOPOP-windows-setup.exe.blockmap
               desktop/dist/latest.yml
-          - os: macos-latest
+          - os: macos-15-intel
             target: --mac --universal   # one app for both Apple-silicon and Intel Macs
             file: desktop/dist/TODOPOP-mac.dmg
     runs-on: ${{ matrix.os }}
