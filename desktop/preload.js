@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('todopop', {
   getVersion: () => ipcRenderer.invoke('app-version'),
   onUpdate: (cb) => ipcRenderer.on('update', (_e, info) => cb(info)), // Windows: a new version is downloaded and ready
   installUpdate: () => ipcRenderer.send('install-update'),
+  checkUpdate: () => ipcRenderer.invoke('check-update'),
   getInsets: () => ipcRenderer.invoke('insets'), // menu bar / Dock / taskbar: the strips to keep controls clear of
   onInsets: (cb) => ipcRenderer.on('insets', (_e, i) => cb(i)),
   onPower: (cb) => ipcRenderer.on('power', (_e, state) => cb(state)), // 'sleep', 'wake', 'idle' or 'active'

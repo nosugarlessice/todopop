@@ -329,11 +329,24 @@ ipcMain.handle('cal-fetch', async (_event, link) => {
   } catch (e) { return { error: 'net' }; }
 });
 ipcMain.on('install-update', () => { if (autoUpdater) setImmediate(() => autoUpdater.quitAndInstall(true, true)); });
+let updateReady = null; // version downloaded and waiting for a restart
+// Settings > Version > Check for updates
+ipcMain.handle('check-update', async () => {
+  if (process.windowsStore) { shell.openExternal('ms-windows-store://pdp/?productid=9N8FTGZT3MJG'); return { status: 'store' }; }
+  if (isMac || !autoUpdater || !app.isPackaged) return { status: 'manual' }; // the page asks GitHub itself
+  if (updateReady) return { status: 'ready', version: updateReady };
+  try {
+    const r = await autoUpdater.checkForUpdates();
+    const v = r?.updateInfo?.version;
+    if (r?.isUpdateAvailable ?? (v && v !== app.getVersion())) return { status: 'downloading', version: v };
+    return { status: 'latest' };
+  } catch { return { status: 'error' }; }
+});
 function setupUpdates() {
   if (isMac || !autoUpdater || !app.isPackaged || process.windowsStore) return; // the Store updates its own copy
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true; // even if you never click Restart, the next start is the new version
-  autoUpdater.on('update-downloaded', (info) => { if (win) win.webContents.send('update', { version: info.version, ready: true }); });
+  autoUpdater.on('update-downloaded', (info) => { updateReady = info.version; if (win) win.webContents.send('update', { version: info.version, ready: true }); });
   autoUpdater.on('error', () => {}); // offline, or GitHub unreachable: try again later
   const check = () => autoUpdater.checkForUpdates().catch(() => {});
   setTimeout(check, 15000); // a moment after start

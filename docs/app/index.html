@@ -861,6 +861,14 @@ html.dock .launcher .kbd-hint{display:flex}
 .focus-note p{margin:0; font-weight:400; font-size:clamp(14px, 1.4vw, 18px); line-height:1.2; color:var(--ink); overflow-wrap:anywhere}
 .sync{display:grid; gap:8px; margin-top:6px; padding-top:14px; border-top:1px dashed var(--rule)}
 .sync-top{display:flex; align-items:baseline; justify-content:space-between}
+.fold > .sync-top{justify-content:flex-start; cursor:pointer; user-select:none; border-radius:8px}
+.fold > .sync-top .sync-state{margin-left:auto}
+.fold > .sync-top::after{content:""; flex:none; width:6px; height:6px; margin:0 3px 0 12px; border-right:1.5px solid var(--ink); border-bottom:1.5px solid var(--ink); transform:translateY(-2px) rotate(45deg); transition:transform .2s; align-self:center}
+.fold:not(.shut) > .sync-top::after{transform:translateY(2px) rotate(-135deg)}
+.fold > .sync-top:focus-visible{outline:2px solid var(--ink); outline-offset:4px}
+.fold.shut > :not(.sync-top){display:none !important}
+.ver-box{display:flex; align-items:center; gap:10px; min-width:0}
+#ver-seg{flex:none} #ver-check{white-space:nowrap} #ver-check:disabled{opacity:.55; cursor:default}
 .sync-state{font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); display:inline-flex; align-items:center; gap:6px}
 .sync-state::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--rule)}
 .sync-state[data-s="on"]::before{background:#2fbf71} .sync-state[data-s="off"]::before{background:#e0a030} .sync-state[data-s="busy"]::before{background:var(--ink-soft)}
@@ -1147,7 +1155,7 @@ html[lang="zh-CN"] .note{line-height:1.65} /* CJK notes: lines were touching */
         </div>
         <p class="note sync-err" id="sync-err" hidden></p>
       </div>
-      <div class="sync calx" id="calx" hidden>
+      <div class="sync calx fold shut" id="calx" hidden>
         <div class="sync-top"><span class="field-label">Calendar</span><span class="sync-state" id="calx-state"></span></div>
         <div class="sync-step" id="calx-off">
           <p class="note" id="calx-why"></p>
@@ -1182,7 +1190,7 @@ html[lang="zh-CN"] .note{line-height:1.65} /* CJK notes: lines were touching */
         <div class="sync-links" id="agx-links"><button type="button" class="btn small solid" id="agx-new">Connect an agent</button><button type="button" class="link" id="agx-out" hidden>Disconnect all</button></div>
         <p class="note sync-err" id="agx-err" hidden></p>
       </div>
-      <div class="sync offx" id="offx" hidden>
+      <div class="sync offx fold shut" id="offx" hidden>
         <div class="sync-top"><span class="field-label">Off-task check</span><span class="sync-state" id="offx-state"></span></div>
         <p class="note" id="offx-why"></p>
         <div class="calx-opt"><span class="field-label">In focus mode</span><div class="seg lang-seg" id="offx-seg" role="group" aria-label="Off-task check"><button type="button" data-v="on">Notice</button><button type="button" data-v="off">Off</button></div></div>
@@ -1192,9 +1200,9 @@ html[lang="zh-CN"] .note{line-height:1.65} /* CJK notes: lines were touching */
       </div>
       <div class="lang-row" id="pet-row" hidden><span class="field-label">Desk pet</span><div class="seg lang-seg" id="pet-seg" role="group" aria-label="Desk pet"><button type="button" data-pet="on">Tubby</button><button type="button" data-pet="off">Off</button></div></div>
       <div class="lang-row"><span class="field-label">Sounds</span><div class="seg lang-seg" id="sound-seg" role="group" aria-label="Sounds"><button type="button" data-sound="on">On</button><button type="button" data-sound="off">Off</button></div></div>
-      <div class="lang-row"><span class="field-label">Version</span><span class="ver" id="app-ver">Phone app · always up to date</span></div>
-      <div class="lang-row"><span class="field-label">Guide</span><div class="seg lang-seg"><button type="button" id="guide-again">Show the tour again</button></div></div>
       <div class="lang-row"><span class="field-label">Language</span><div class="seg lang-seg" id="lang-seg" role="group" aria-label="Language"><button type="button" data-lang="en">English</button><button type="button" data-lang="zh">中文</button></div></div>
+      <div class="lang-row"><span class="field-label">Guide</span><div class="seg lang-seg"><button type="button" id="guide-again">Show the tour again</button></div></div>
+      <div class="lang-row"><span class="field-label">Version</span><div class="ver-box"><span class="ver" id="app-ver">Phone app · always up to date</span><div class="seg lang-seg" id="ver-seg" hidden><button type="button" id="ver-check">Check for updates</button></div></div></div>
     </div></div>
 
 <div class="coach" id="coach" hidden role="dialog" aria-modal="true" aria-labelledby="coach-t">
@@ -4837,6 +4845,52 @@ async function checkRelease(current, file){
   }catch(e){} // offline: try again later
 }
 if(DESKTOP && window.todopop.getVersion) window.todopop.getVersion().then(v => { $('#app-ver').textContent = 'TODOPOP ' + v; }).catch(() => {});
+
+// Calendar and off-task check start folded; click the title row to open
+document.querySelectorAll('.fold > .sync-top').forEach(t => {
+  const box = t.parentElement; t.tabIndex = 0; t.setAttribute('role', 'button');
+  const sync = () => t.setAttribute('aria-expanded', !box.classList.contains('shut'));
+  const flip = () => { box.classList.toggle('shut'); sync(); };
+  t.addEventListener('click', flip);
+  t.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); flip(); } });
+  sync();
+});
+// Version: a button to look for an update now
+const verBtn = $('#ver-check');
+function verSet(label, go, busy){
+  verBtn.textContent = label; verBtn.disabled = !!busy; verBtn.onclick = go || verCheck;
+  verBtn.classList.toggle('on', !!go && go !== verCheck);
+}
+const verIdle = () => verSet(L('Check for updates', '检查更新'));
+const verFlash = msg => { verSet(msg, null, true); setTimeout(verIdle, 3000); };
+async function verGithub(current, file){
+  const r = await fetch('https://api.github.com/repos/nosugarlessice/todopop/releases/latest', {headers:{Accept:'application/vnd.github+json'}, cache:'no-store'});
+  if(!r.ok) throw new Error('net');
+  const v = String((await r.json()).tag_name || '').replace(/^v/, '');
+  if(/^\d+\.\d+/.test(v) && newerThan(v, current))
+    verSet(L(`Download ${v}`, `下载 ${v}`), () => { if(NATIVE) location.href = RELEASES + file; else window.open(RELEASES + file, '_blank'); });
+  else verFlash(L('Up to date', '已是最新版'));
+}
+async function verCheck(){
+  verSet(L('Checking…', '检查中…'), null, true);
+  try{
+    if(DESKTOP){
+      const r = await window.todopop.checkUpdate?.() || {status:'manual'};
+      if(r.status === 'ready') verSet(L('Restart to update', '重启以更新'), () => window.todopop.installUpdate());
+      else if(r.status === 'downloading') verSet(L(`Downloading ${r.version}…`, `正在下载 ${r.version}…`), null, true);
+      else if(r.status === 'latest') verFlash(L('Up to date', '已是最新版'));
+      else if(r.status === 'store') verFlash(L('Opened the Store', '已打开应用商店'));
+      else if(r.status === 'manual') await verGithub(await window.todopop.getVersion(), window.todopop.platform === 'darwin' ? 'TODOPOP-mac.dmg' : 'TODOPOP-windows-setup.exe');
+      else throw new Error('net');
+    } else if(NATIVE){
+      const info = await window.Capacitor.Plugins.App.getInfo(); await verGithub(info.version, 'TODOPOP-android.apk');
+    }
+  }catch(e){ verFlash(navigator.onLine ? L('Couldn’t check', '检查失败') : L('You’re offline', '你现在离线')); }
+}
+if((DESKTOP && window.todopop.getVersion) || (NATIVE && window.TODOPOP_STORE !== 'play')){
+  $('#ver-seg').hidden = false; verIdle();
+  if(DESKTOP) window.todopop.onUpdate?.(() => verSet(L('Restart to update', '重启以更新'), () => window.todopop.installUpdate()));
+}
 if(DESKTOP && window.todopop.getVersion){
   window.todopop.onUpdate?.(info => showUpdate(info.version, L('Restart to update', '重启以更新'), () => window.todopop.installUpdate()));
   if(window.todopop.platform === 'darwin') window.todopop.getVersion().then(cur => { const c = () => checkRelease(cur, 'TODOPOP-mac.dmg'); setTimeout(c, 15000); setInterval(c, 6*3600e3); });
