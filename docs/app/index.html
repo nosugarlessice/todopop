@@ -4665,8 +4665,10 @@ const AGENT_URL = 'https://todopop-agents.vercel.app';
 const AGX = { dev: store.get('agentDev') || null, agents: store.get('agentList') || [], code: null, mirror: false, timer: null, busy: false,
   can: store.get('agentCan') || ['add', 'read'], key: null, lastOpen: '', known: new Set(store.get('agentKnown') || []), err: '' };
 async function agentRpc(fn, args){
-  const r = await fetch(`${SYNC_URL}/rest/v1/rpc/${fn}`, {method:'POST', body:JSON.stringify(args || {}),
-    headers:{apikey:SYNC_KEY, Authorization:`Bearer ${SYNC_KEY}`, 'Content-Type':'application/json'}});
+  const ctl = new AbortController(), stop = setTimeout(() => ctl.abort(), 15000); // a stuck request must not stall check-ins
+  let r; try{ r = await fetch(`${SYNC_URL}/rest/v1/rpc/${fn}`, {method:'POST', body:JSON.stringify(args || {}), signal:ctl.signal,
+    headers:{apikey:SYNC_KEY, Authorization:`Bearer ${SYNC_KEY}`, 'Content-Type':'application/json'}}); }
+  finally{ clearTimeout(stop); }
   const t = await r.text(); let d = null; try{ d = t ? JSON.parse(t) : null; }catch(e){}
   if(!r.ok){ const e = new Error(d?.message || 'error'); e.code = d?.message; throw e; }
   return d;
@@ -4720,8 +4722,10 @@ function paintAgents(){
   $('#agx-err').hidden = !AGX.err; $('#agx-err').textContent = AGX.err;
 }
 function agentFail(e){
-  AGX.err = e?.code === 'unauthorized' ? '' : !navigator.onLine ? L('You’re offline. Agents’ bubbles arrive when you’re back.', '你现在离线。联网后会收到 AI 助手添加的泡泡。')
-    : /function|PGRST|schema/i.test(String(e?.message)) ? L('The agent service isn’t set up yet.', 'AI 助手服务还没设置好。') : L('Couldn’t reach the agent service.', '连不上 AI 助手服务。');
+  console.warn('agent check-in failed', e);
+  AGX.err = e?.code === 'unauthorized' ? L('This computer was disconnected from its agents. Connect again to reconnect.', '这台电脑已和 AI 助手断开。重新连接即可。') : !navigator.onLine ? L('You’re offline. Agents’ bubbles arrive when you’re back.', '你现在离线。联网后会收到 AI 助手添加的泡泡。')
+    : /function|PGRST|schema/i.test(String(e?.message)) ? L('The agent service isn’t set up yet.', 'AI 助手服务还没设置好。')
+    : L(`Couldn’t reach the agent service (${String(e?.code || e?.name || e?.message || 'error').slice(0, 40)}). Trying again.`, `连不上 AI 助手服务（${String(e?.code || e?.name || e?.message || 'error').slice(0, 40)}）。正在重试。`);
   if(e?.code === 'unauthorized') agentForget(); // the device was removed on the server
   paintAgents();
 }
@@ -4755,25 +4759,36 @@ async function agentTick(){
     const popped = [...AGX.known].filter(id => !cur.has(id));
     let open = null;
     if(AGX.mirror){
-      const snap = all.filter(b => !isSample(b)).map(b => ({app_id:String(b.id), title:b.name, due:b.due ? new Date(b.due).toISOString() : null, urgency:String(b.level)}));
+      const iso = v => { const d = new Date(v); return v && !isNaN(d) && Math.abs(d) < 8.64e15 ? d.toISOString() : null; };
+      const snap = all.filter(b => !isSample(b) && b.name).map(b => ({app_id:String(b.id), title:String(b.name), due:iso(b.due), urgency:String(b.level ?? '')}));
       const sig = JSON.stringify(snap); if(sig !== AGX.lastOpen){ open = snap; AGX.lastOpen = sig; }
     }
-    const r = await agentRpc('agent_sync', {...agentAuth(), p_taken:AGX.taken || [], p_popped:popped, p_open:open});
+    let r;
+    try{ r = await agentRpc('agent_sync', {...agentAuth(), p_taken:AGX.taken || [], p_popped:popped, p_open:open}); }
+    catch(e){ // the open list must never hold up delivery: try again without it
+      if(!open || e?.code === 'unauthorized') throw e;
+      console.warn('agent sync with list failed', e); open = null;
+      r = await agentRpc('agent_sync', {...agentAuth(), p_taken:AGX.taken || [], p_popped:popped, p_open:null});
+    }
     AGX.taken = [];
     for(const id of popped) AGX.known.delete(id);
     if(open) for(const o of open) AGX.known.add(o.app_id);
     if(r.mirror && !AGX.mirror) AGX.lastOpen = ''; // just switched on: send the whole list next time
     AGX.mirror = r.mirror;
     const before = AGX.agents.length; AGX.agents = r.agents; store.set('agentList', r.agents);
-    if(AGX.code && !r.code){ // the code was used
-      const fresh = r.agents.length > before ? r.agents[r.agents.length - 1] : null;
-      AGX.code = null; if(fresh) showToast(L(`${fresh.name} is connected`, `${fresh.name} 已连接`), false);
-    } else if(AGX.code && r.code) AGX.code = r.code;
+    // the code was used: the agent shows up once it finishes signing in, which can take a moment
+    if(AGX.code && !r.code){ AGX.code = null; AGX.wait = {until:Date.now() + 3*60000, before}; }
+    else if(AGX.code && r.code) AGX.code = r.code;
+    if(AGX.wait && r.agents.length > AGX.wait.before){
+      const fresh = r.agents[r.agents.length - 1]; AGX.wait = null;
+      showToast(L(`${fresh.name} is connected`, `${fresh.name} 已连接`), false);
+    }
     // bubbles an agent added
     const taken = [];
     for(const p of r.pending){
-      const items = cleanLinkItems({items:[p]}); if(!items.length) continue;
-      const [b] = addLinkItems(items, true); taken.push({id:p.id, app_id:String(b.id)}); AGX.known.add(String(b.id));
+      try{ const items = cleanLinkItems({items:[p]}); if(!items.length) continue;
+        const [b] = addLinkItems(items, true); taken.push({id:p.id, app_id:String(b.id)}); AGX.known.add(String(b.id)); }
+      catch(e){ console.warn('agent bubble skipped', p, e); }
     }
     if(taken.length){
       const who = r.pending[0].agent || L('An agent', 'AI 助手'), n = taken.length;
@@ -4781,16 +4796,20 @@ async function agentTick(){
       AGX.taken = taken; setTimeout(agentTick, 300);
     }
     // bubbles an agent popped
-    for(const id of r.closing){ const b = all.find(x => String(x.id) === id); if(b) pop(b, true); else AGX.known.add(id); }
+    for(const id of r.closing){ try{ const b = all.find(x => String(x.id) === id); if(b) pop(b, true); else AGX.known.add(id); }catch(e){ console.warn('agent pop skipped', id, e); } }
     store.set('agentKnown', [...AGX.known]);
     if(AGX.err){ AGX.err = ''; }
   }catch(e){ agentFail(e); }
   finally{ AGX.busy = false; paintAgents(); }
 }
+// while a code is out, or an agent is mid-way through signing in, check every 3 s; with agents connected every 6 s
+// (15 s when hidden); with none, still once a minute, so an agent that finished connecting is never missed
 function agentSchedule(ms){
   clearTimeout(AGX.timer);
-  if(!AGX.dev || (!AGX.agents.length && !AGX.code)) return;
-  AGX.timer = setTimeout(async () => { await agentTick(); agentSchedule(AGX.code ? 3000 : document.hidden ? 15000 : 6000); }, ms);
+  if(!AGX.dev) return;
+  const joining = AGX.code || (AGX.wait && Date.now() < AGX.wait.until);
+  AGX.timer = setTimeout(async () => { await agentTick(); agentSchedule(); },
+    ms ?? (joining ? 3000 : AGX.agents.length ? (document.hidden ? 15000 : 6000) : 60000));
 }
 if(!REMOTE && SYNC_READY){
   $('#agx').hidden = false;
