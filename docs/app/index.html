@@ -861,12 +861,13 @@ html.dock .launcher .kbd-hint{display:flex}
 .focus-note p{margin:0; font-weight:400; font-size:clamp(14px, 1.4vw, 18px); line-height:1.2; color:var(--ink); overflow-wrap:anywhere}
 .sync{display:grid; gap:8px; margin-top:6px; padding-top:14px; border-top:1px dashed var(--rule)}
 .sync-top{display:flex; align-items:baseline; justify-content:space-between}
-.fold > .sync-top{justify-content:flex-start; cursor:pointer; user-select:none; border-radius:8px}
-.fold > .sync-top .sync-state{margin-left:auto}
-.fold > .sync-top::after{content:""; flex:none; width:6px; height:6px; margin:0 3px 0 12px; border-right:1.5px solid var(--ink); border-bottom:1.5px solid var(--ink); transform:translateY(-2px) rotate(45deg); transition:transform .2s; align-self:center}
-.fold:not(.shut) > .sync-top::after{transform:translateY(2px) rotate(-135deg)}
-.fold > .sync-top:focus-visible{outline:2px solid var(--ink); outline-offset:4px}
-.fold.shut > :not(.sync-top){display:none !important}
+.fold > .sync-top, .fold > .tint-top{justify-content:flex-start; cursor:pointer; user-select:none; border-radius:8px}
+.fold > .sync-top .sync-state, .fold > .tint-top .hex{margin-left:auto}
+.tintx .theme{margin-top:14px}
+.fold > .sync-top::after, .fold > .tint-top::after{content:""; flex:none; width:6px; height:6px; margin:0 3px 0 12px; border-right:1.5px solid var(--ink); border-bottom:1.5px solid var(--ink); transform:translateY(-2px) rotate(45deg); transition:transform .2s; align-self:center}
+.fold:not(.shut) > .sync-top::after, .fold:not(.shut) > .tint-top::after{transform:translateY(2px) rotate(-135deg)}
+.fold > .sync-top:focus-visible, .fold > .tint-top:focus-visible{outline:2px solid var(--ink); outline-offset:4px}
+.fold.shut > :not(.sync-top):not(.tint-top){display:none !important}
 .ver-box{display:flex; align-items:center; gap:10px; min-width:0}
 #ver-seg{flex:none} #ver-check{white-space:nowrap} #ver-check:disabled{opacity:.55; cursor:default}
 .sync-state{font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); display:inline-flex; align-items:center; gap:6px}
@@ -1133,13 +1134,15 @@ html[lang="zh-CN"] .note{line-height:1.65} /* CJK notes: lines were touching */
         <div class="lang-row first"><span class="field-label">Step aside</span><div class="seg lang-seg" role="group" aria-label="Step aside"><button type="button" data-aside="on">Now</button><button type="button" data-aside="30">30 min</button><button type="button" data-aside="60">1 hr</button></div></div>
         <p class="note" id="aside-note">Hides your bubbles, this panel and Tubby, for sharing your screen.</p>
       </div>
-      <div class="tint-top"><span class="field-label">Tint</span><span class="hex" id="hex"></span></div>
-      <div class="theme">
-        <div class="gpick">
-          <div class="gring" id="tring" role="slider" tabindex="0" aria-label="Tint hue" aria-valuemin="0" aria-valuemax="359"><span class="gring-knob" id="tring-knob"></span></div>
-          <div class="gsat" id="tsat" role="slider" tabindex="0" aria-label="Tint saturation" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><span class="gsat-knob" id="tsat-knob"></span></div>
+      <div class="tintx fold shut">
+        <div class="tint-top"><span class="field-label">Tint</span><span class="hex" id="hex"></span></div>
+        <div class="theme">
+          <div class="gpick">
+            <div class="gring" id="tring" role="slider" tabindex="0" aria-label="Tint hue" aria-valuemin="0" aria-valuemax="359"><span class="gring-knob" id="tring-knob"></span></div>
+            <div class="gsat" id="tsat" role="slider" tabindex="0" aria-label="Tint saturation" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><span class="gsat-knob" id="tsat-knob"></span></div>
+          </div>
+          <div class="swatches" id="swatches"></div>
         </div>
-        <div class="swatches" id="swatches"></div>
       </div>
       <div class="sync" id="sync">
         <div class="sync-top"><span class="field-label" id="sync-label">Phone app</span><span class="sync-state" id="sync-state"></span></div>
@@ -3107,7 +3110,7 @@ function startPanelDrag(e, el){
   el.setPointerCapture(e.pointerId); e.preventDefault(); updateInteractive();
 }
 // in the logo panel, empty space on an open card also moves the whole thing
-const DRAG_SKIP = 'button, input, textarea, select, label, a, .slider, .range, .gring, .gsat, .chips, .gchips, .gedit, .redo, .wday, .mday, .seg, .nav, #cal, .stops, .field-label, .arch-sum, .day-list';
+const DRAG_SKIP = '.fold > .sync-top, .fold > .tint-top, button, input, textarea, select, label, a, .slider, .range, .gring, .gsat, .chips, .gchips, .gedit, .redo, .wday, .mday, .seg, .nav, #cal, .stops, .field-label, .arch-sum, .day-list';
 panel.addEventListener('pointerdown', e => {
   if(!DOCK || e.button !== 0 || W() < 700 || pdrag) return;
   if(!e.target.closest('.acc.open, .tint-pop') || e.target.closest(DRAG_SKIP)) return;
@@ -4846,8 +4849,8 @@ async function checkRelease(current, file){
 }
 if(DESKTOP && window.todopop.getVersion) window.todopop.getVersion().then(v => { $('#app-ver').textContent = 'TODOPOP ' + v; }).catch(() => {});
 
-// Calendar and off-task check start folded; click the title row to open
-document.querySelectorAll('.fold > .sync-top').forEach(t => {
+// Tint, Calendar and Off-task check start folded; click the title row to open (it's kept out of panel dragging)
+document.querySelectorAll('.fold > .sync-top, .fold > .tint-top').forEach(t => {
   const box = t.parentElement; t.tabIndex = 0; t.setAttribute('role', 'button');
   const sync = () => t.setAttribute('aria-expanded', !box.classList.contains('shut'));
   const flip = () => { box.classList.toggle('shut'); sync(); };
