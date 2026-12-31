@@ -945,7 +945,13 @@ html[lang="zh-CN"] .agx-list .who{line-height:1.55; gap:3px}
 .agx-coderow{align-items:center} .agx-coderow .agx-digits{flex:1; min-width:0}
 .agx-digits{margin:2px 0 0; font:400 28px/1 var(--f-body); letter-spacing:.2em; text-indent:.2em; text-align:center; padding:14px 0; border:1px dotted var(--ink); border-radius:16px; user-select:all}
 .agx-keyv{font-family:var(--f-mono) !important; font-size:11px !important}
-#offx-list{width:100%; min-height:5.4em; resize:vertical; font:inherit; font-size:12px !important; line-height:1.5}
+.offx-chips{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px}
+.offx-chips li{display:inline-flex; align-items:center; gap:2px; border:1px solid var(--ink); border-radius:999px; padding:2px 3px 2px 10px; font-size:12px; line-height:1.4; background:var(--paper, #fff)}
+.offx-chips li button{width:18px; height:18px; display:grid; place-items:center; border:0; border-radius:50%; background:none; color:var(--ink); cursor:pointer; padding:0}
+.offx-chips li button:hover, .offx-chips li button:focus-visible{background:var(--ink); color:#fff}
+.offx-chips li button svg{width:8px; height:8px; stroke:currentColor; stroke-width:1.8; fill:none}
+.offx.dim .offx-chips, .offx.dim #offx-add, .offx.dim #offx-addbtn, .offx.dim #offx-reset{opacity:.45; pointer-events:none}
+#offx .sync-row .btn{flex:none}
 .offx-perm{display:grid; gap:8px; justify-items:start}
 .gnew-pop{position:fixed; z-index:30; inset:0; display:grid; place-items:center; background:color-mix(in srgb, var(--paper) 55%, transparent);
   -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); animation:fade-in .2s ease}
@@ -1193,8 +1199,10 @@ html[lang="zh-CN"] .note{line-height:1.65} /* CJK notes: lines were touching */
         <div class="sync-top"><span class="field-label">Off-task check</span><span class="sync-state" id="offx-state"></span></div>
         <p class="note" id="offx-why"></p>
         <div class="calx-opt"><span class="field-label">In focus mode</span><div class="seg lang-seg" id="offx-seg" role="group" aria-label="Off-task check"><button type="button" data-v="on">Notice</button><button type="button" data-v="off">Off</button></div></div>
-        <label class="field-label" for="offx-list" id="offx-list-l">Counts as off-task</label>
-        <textarea class="text-in" id="offx-list" rows="2" spellcheck="false" autocomplete="off"></textarea>
+        <span class="field-label" id="offx-list-l">Counts as off-task</span>
+        <ul class="offx-chips" id="offx-chips" aria-labelledby="offx-list-l"></ul>
+        <div class="sync-row"><input class="text-in" id="offx-add" spellcheck="false" autocomplete="off" aria-labelledby="offx-list-l"><button type="button" class="btn small" id="offx-addbtn">Add</button></div>
+        <div class="sync-links"><button type="button" class="link" id="offx-reset">Reset to the default list</button></div>
         <div class="offx-perm" id="offx-perm" hidden><p class="note" id="offx-perm-t"></p><button type="button" class="btn small" id="offx-allow">Allow window titles</button></div>
       </div>
       <div class="lang-row" id="pet-row" hidden><span class="field-label">Desk pet</span><div class="seg lang-seg" id="pet-seg" role="group" aria-label="Desk pet"><button type="button" data-pet="on">Tubby</button><button type="button" data-pet="off">Off</button></div></div>
@@ -4202,12 +4210,32 @@ if(can){
     '专注模式里，Tubby 会瞄一眼你正在用的窗口。如果是清单上的东西，它会起疑心；一分钟后还在，它就会提醒你。窗口标题只在这台电脑上读取，从不保存。');
   $('#offx-perm-t').textContent = L('On a Mac, Tubby needs the Screen Recording permission to read window titles. No pictures of your screen are taken. Without it, Tubby only sees app names.',
     '在 Mac 上，Tubby 需要“屏幕录制”权限才能读取窗口标题，不会截取你的屏幕画面。没有这个权限时，它只能看到应用名。');
-  const list = $('#offx-list'); list.value = OFF.list;
-  list.addEventListener('change', () => { OFF.list = list.value.trim(); store.set('offList', OFF.list); });
+  // the list: one chip per word, × to remove, a box to add (commas add several)
+  const saveList = arr => { OFF.list = arr.join(', '); store.set('offList', OFF.list); paintChips(); };
+  function paintChips(){
+    const ul = $('#offx-chips'); ul.textContent = '';
+    for(const w of words()){
+      const li = document.createElement('li'), x = document.createElement('button');
+      li.append(w); x.type = 'button'; x.setAttribute('aria-label', L(`Remove ${w}`, `移除 ${w}`));
+      x.innerHTML = '<svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2l-6 6"/></svg>';
+      x.onclick = () => { saveList(words().filter(v => v !== w)); $('#offx-add').focus(); };
+      li.append(x); ul.append(li);
+    }
+  }
+  const addWords = () => { const inp = $('#offx-add'), have = words(), low = have.map(v => v.toLowerCase());
+    const add = inp.value.split(/[,，、\n]/).map(v => v.trim()).filter(v => v && !low.includes(v.toLowerCase()));
+    if(add.length) saveList([...have, ...new Set(add)]); inp.value = ''; };
+  $('#offx-addbtn').addEventListener('click', addWords);
+  $('#offx-add').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addWords(); } });
+  $('#offx-reset').addEventListener('click', async () => {
+    if(await ask(L('Put the off-task list back to how it came? Words you added are removed.', '要把清单恢复成默认的吗？你加的词会被移除。'), L('Reset', '恢复'), L('Keep', '保留'))) saveList(DEFAULT_OFF.split(', ')); });
+  $('#offx-add').placeholder = L('Add a site or app, like Kubo', '添加网站或应用，比如 酷播');
+  $('#offx-addbtn').textContent = L('Add', '添加'); $('#offx-reset').textContent = L('Reset to the default list', '恢复默认清单');
+  paintChips();
   async function paintOff(){
     $('#offx-state').dataset.s = OFF.on ? 'on' : ''; $('#offx-state').textContent = OFF.on ? T('On') : T('Off');
     document.querySelectorAll('#offx-seg [data-v]').forEach(b => b.classList.toggle('on', (b.dataset.v === 'on') === OFF.on));
-    list.disabled = !OFF.on;
+    $('#offx').classList.toggle('dim', !OFF.on); $('#offx-add').disabled = $('#offx-addbtn').disabled = !OFF.on;
     let st = 'granted'; try{ st = await window.todopop.titlesPermission?.() || 'granted'; }catch(e){}
     $('#offx-perm').hidden = !OFF.on || st === 'granted';
   }
