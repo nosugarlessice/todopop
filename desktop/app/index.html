@@ -4163,7 +4163,14 @@ apply();
    The desktop app reports the front window's app and title (only while you're in focus mode). If it's on your
    off-task list and isn't the task itself, Tubby gets suspicious; after a minute, it nudges you. Nothing is kept. */
 {
-const DEFAULT_OFF = 'YouTube, Netflix, TikTok, Instagram, Reddit, Twitter, Facebook, Twitch, Hulu, Disney+, Prime Video, Pinterest, Tumblr, Bilibili, 哔哩哔哩, 抖音, 小红书, 微博, Steam';
+const DEFAULT_OFF = 'YouTube, Netflix, TikTok, Instagram, Reddit, Twitter, Facebook, Twitch, Hulu, Disney+, Prime Video, Pinterest, Tumblr, Bilibili, 哔哩哔哩, 抖音, 小红书, 微博, Steam, Kubo, 酷播';
+// added to the defaults later: also put them on lists people already edited (once)
+if(store.get('offList') != null && !store.get('offAdd1')){
+  const have = store.get('offList').toLowerCase();
+  const add = ['Kubo', '酷播'].filter(w => !have.includes(w.toLowerCase()));
+  if(add.length) store.set('offList', [store.get('offList').trim(), ...add].filter(Boolean).join(', '));
+  store.set('offAdd1', true);
+}
 const OFF = {on: store.get('offCheck') !== false, list: store.get('offList') ?? DEFAULT_OFF, state: null, since: 0, told: false, what: '', win: null};
 const can = DESKTOP && !REMOTE && !!(window.todopop && window.todopop.watchWindows);
 const words = () => OFF.list.split(/[,，、\n]/).map(x => x.trim()).filter(Boolean);
